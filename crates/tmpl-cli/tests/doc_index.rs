@@ -57,10 +57,10 @@ fn generate_doc_index_leaves_feature_folders_to_the_feature_board() {
     );
     write(
         root,
-        "docs/design/_templates/1_scope.md",
-        "A template for a scope doc.",
+        "docs/design/_templates/1_overview.md",
+        "A template for an overview doc.",
     );
-    write(root, "docs/design/kit/1_scope.md", "The kit's scope.");
+    write(root, "docs/design/kit/1_overview.md", "The kit's overview.");
     write(
         root,
         "docs/design/kit/4_decisions.md",
@@ -97,7 +97,10 @@ fn generate_doc_index_leaves_feature_folders_to_the_feature_board() {
     assert!(!index.contains("design/tmpl-cli/"), "{index}");
     // Shared documents outside every feature folder stay listed.
     assert!(index.contains("](design/CONVENTIONS.md)"), "{index}");
-    assert!(index.contains("](design/_templates/1_scope.md)"), "{index}");
+    assert!(
+        index.contains("](design/_templates/1_overview.md)"),
+        "{index}"
+    );
     assert!(index.contains("](../about.md)"), "{index}");
 
     let check = temp
@@ -108,4 +111,64 @@ fn generate_doc_index_leaves_feature_folders_to_the_feature_board() {
         .unwrap();
     let check_stderr = String::from_utf8_lossy(&check.stderr);
     assert_eq!(check.status.code(), Some(0), "{check_stderr}");
+}
+
+/// An entry document carrying the fields the feature board reads.
+fn entry(stage: Option<&str>) -> String {
+    let stage = stage.map_or(String::new(), |stage| format!("stage: {stage}\n"));
+    format!("---\ntitle: Demo — Overview\nowner: claude\n{stage}next: —\n---\n\n# Demo\n")
+}
+
+#[test]
+fn feature_board_reads_only_the_overview_and_requires_its_stage() {
+    let temp = cw_testkit::TempRoot::new("TMPL_CLI").unwrap();
+    let root = temp.path();
+    let script = copy_script("generate-feature-board.py", root);
+    let design = root.join("docs/design/demo");
+    fs::create_dir_all(&design).unwrap();
+    let board = |args: &[&str]| {
+        temp.command("python3")
+            .arg(&script)
+            .args(args)
+            .output_with_deadline()
+            .unwrap()
+    };
+
+    // The retired scope document is no entry document (STD-06 R5).
+    fs::write(design.join("1_scope.md"), entry(Some("shipped"))).unwrap();
+    let out = board(&[]);
+    assert_ne!(out.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("1_overview.md"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    fs::remove_file(design.join("1_scope.md")).unwrap();
+
+    // An overview without a stage fails the board.
+    fs::write(design.join("1_overview.md"), entry(None)).unwrap();
+    let out = board(&[]);
+    assert_ne!(out.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("missing stage"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // With its stage the board renders and its check passes.
+    fs::write(design.join("1_overview.md"), entry(Some("shipped"))).unwrap();
+    let out = board(&[]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let out = board(&["--check"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }

@@ -253,9 +253,15 @@ fn assert_initialized(copy: &Copy, kind: &str) {
     );
     // The kit's decisions survive every kind, with an active decision for
     // each deviation the kind's code carries.
+    for doc in ["1_overview.md", "2_design.md", "4_decisions.md"] {
+        assert!(
+            copy.path(&format!("docs/design/kit/{doc}")).exists(),
+            "{kind}: the kit's {doc}"
+        );
+    }
     assert!(
-        copy.path("docs/design/kit/1_scope.md").exists(),
-        "{kind}: the kit's scope"
+        !copy.path("docs/design/kit/1_scope.md").exists(),
+        "{kind}: the retired scope track leaves no entry document"
     );
     let out = copy.check_kit_decisions(kind);
     assert!(
