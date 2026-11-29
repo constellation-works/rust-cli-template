@@ -5,7 +5,7 @@ status: Accepted
 type: design
 summary: How a feature's design docs under docs/design/ are laid out, what their frontmatter carries, and what earns a decision entry.
 created_date: 2026-09-26
-updated_date: 2026-11-27
+updated_date: 2026-11-28
 ---
 
 # Design Doc Conventions
@@ -16,10 +16,11 @@ template follows, and from STD-06.
 
 ## 1. Folder layout
 
-Copy [`1_scope.md`](_templates/1_scope.md) for a small change to an existing
-mechanism. Add `4_decisions.md` when a decision meets the criteria below.
-
-Use the full track for a subsystem that needs several design documents.
+Every designed feature keeps its own folder and scaffolds `1_overview.md`,
+`2_design.md` and `4_decisions.md` from the start; `3_vision.md` is optional
+(STD-06 R2). Those four are the only top-level files: a mechanism contract
+goes under `specs/` and lookup material under `references/`. A new
+`4_decisions.md` may stay empty until a decision meets the criteria below.
 
 ```
 docs/design/<feature>/
