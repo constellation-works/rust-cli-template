@@ -15,9 +15,9 @@
 
 mod support;
 
-use support::CommandDeadline;
-
 use std::fs;
+
+use support::CommandDeadline;
 use support::script::{copy_script, git};
 
 /// Source that breaches STD-12 R21, R22 and R26, one breach per marked line.
@@ -166,6 +166,78 @@ mod inner {
 }
 ";
 
+/// Source whose `mod` block follows STD-12 R12: declarations adjacent or one blank line apart,
+/// and the block set off from the module documentation, the `use` items and the items.
+const MOD_BLOCK_ALLOWED: &str = "\
+//! Module blocks.
+
+mod alpha;
+mod beta;
+
+mod gamma;
+#[cfg(test)]
+mod tests;
+
+use std::fmt;
+
+pub fn run() {}
+";
+
+/// Source whose `mod` block runs into the `use` items; one line breaches STD-12 R12.
+const MOD_BLOCK_INTO_USE: &str = "\
+//! Module block into use.
+
+mod alpha;
+mod beta;
+use std::fmt;
+
+pub fn run() {}
+";
+
+/// Source whose `mod` block runs into an item; one line breaches STD-12 R12.
+const MOD_BLOCK_INTO_ITEM: &str = "\
+//! Module block into an item.
+
+mod alpha;
+mod beta;
+pub fn run() {}
+";
+
+/// Source whose `use` items follow STD-12 R27, each of the four groups present.
+const USE_GROUPS_ALLOWED: &str = "\
+//! All four groups.
+
+mod child;
+
+use std::fmt;
+use serde::Serialize;
+
+use crate::Thing;
+use child::Item;
+use super::Other;
+
+pub use child::Public;
+pub(crate) use child::Crate;
+
+#[cfg(feature = \"test-support\")]
+pub use child::Support;
+
+pub fn run() {}
+";
+
+/// Source whose `use` items follow STD-12 R27 with the inside, the re-export
+/// and the test-support groups absent and then present in turn.
+const USE_GROUPS_OMITTED: &str = "\
+//! Omitted groups.
+
+use crate::Thing;
+
+#[cfg(feature = \"test-support\")]
+pub use crate::Support;
+
+pub fn run() {}
+";
+
 /// Run the source-style gate over a scratch repository holding `source` as
 /// `src/lib.rs`: its exit code and standard error.
 fn source_style(source: &str) -> (Option<i32>, String) {
@@ -210,4 +282,94 @@ fn check_source_style_names_each_adjacency_member_order_and_super_breach() {
 fn check_source_style_accepts_adjacent_ordered_impls_and_one_level_of_super() {
     let (code, stderr) = source_style(STYLE_ALLOWED);
     assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[test]
+fn check_source_style_reads_consecutive_mod_declarations_as_one_block() {
+    let (code, stderr) = source_style(MOD_BLOCK_ALLOWED);
+    assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[test]
+fn check_source_style_rejects_a_mod_block_that_runs_into_a_use_or_an_item() {
+    let (code, stderr) = source_style(MOD_BLOCK_INTO_USE);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("src/lib.rs:5: R12: no blank line before this use block"),
+        "{stderr}"
+    );
+    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+
+    let (code, stderr) = source_style(MOD_BLOCK_INTO_ITEM);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("src/lib.rs:5: R12: no blank line before this top-level item"),
+        "{stderr}"
+    );
+    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+}
+
+#[test]
+fn check_source_style_accepts_ordered_use_groups_with_absent_groups() {
+    for source in [USE_GROUPS_ALLOWED, USE_GROUPS_OMITTED] {
+        let (code, stderr) = source_style(source);
+        assert_eq!(code, Some(0), "{stderr}");
+    }
+}
+
+#[test]
+fn check_source_style_names_each_mixed_out_of_order_or_split_use_group() {
+    let order =
+        "the groups run outside the crate, inside the crate, re-exports, test-support re-exports";
+    let test_support = "#[cfg(feature = \"test-support\")]\npub use crate::Support;\n";
+    // Each case is a `use` block, the line in it that breaches and the diagnostic.
+    for (block, line, message) in [
+        (
+            "use crate::Thing;\nuse std::fmt;\n".to_owned(),
+            2,
+            format!("outside-crate import follows inside-crate imports; {order}"),
+        ),
+        (
+            "pub use crate::Thing;\n\nuse crate::Other;\n".to_owned(),
+            3,
+            format!("inside-crate import follows re-export imports; {order}"),
+        ),
+        (
+            format!("{test_support}\npub use crate::Thing;\n"),
+            4,
+            format!("re-export import follows test-support re-export imports; {order}"),
+        ),
+        (
+            "use std::fmt;\nuse crate::Thing;\n".to_owned(),
+            2,
+            "outside-crate and inside-crate imports share a run; \
+             separate each group with a blank line"
+                .to_owned(),
+        ),
+        (
+            "use crate::Thing;\npub use crate::Other;\n".to_owned(),
+            2,
+            "inside-crate and re-export imports share a run; \
+             separate each group with a blank line"
+                .to_owned(),
+        ),
+        (
+            format!("pub use crate::Thing;\n{test_support}"),
+            2,
+            "re-export and test-support re-export imports share a run; \
+             separate each group with a blank line"
+                .to_owned(),
+        ),
+        (
+            "use std::io;\n\nuse std::fs;\n".to_owned(),
+            3,
+            "outside-crate imports are split by a blank line; one group is one run".to_owned(),
+        ),
+    ] {
+        let (code, stderr) = source_style(&format!("//! Breach.\n\n{block}"));
+        let expected = format!("src/lib.rs:{}: R27: {message}", line + 2);
+        assert_eq!(code, Some(1), "{block}: {stderr}");
+        assert!(stderr.contains(&expected), "{expected}: {stderr}");
+        assert_eq!(stderr.matches(": R27:").count(), 1, "{block}: {stderr}");
+    }
 }

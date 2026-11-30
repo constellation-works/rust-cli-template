@@ -1,9 +1,10 @@
-use crate::output::Payload;
-use crate::output::note::{ListedNotePayload, NotePayload, NoteSummaryPayload};
-use crate::output::tests::support;
 use cw_cli::{Format, Probe};
 use time::macros::datetime;
 use tmpl_cli_core::contract::Priority;
+
+use crate::output::Payload;
+use crate::output::note::{ListedNotePayload, NotePayload, NoteSummaryPayload};
+use crate::output::tests::support;
 
 fn summary(id: u64) -> ListedNotePayload {
     ListedNotePayload::Summary(NoteSummaryPayload {

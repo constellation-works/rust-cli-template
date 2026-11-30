@@ -6,8 +6,6 @@
 //! from these doc comments, so they are user-facing text: placeholders like
 //! `<id>`, never real ids or tracker numbers (STD-01 R23).
 
-use crate::command::Command;
-use crate::error;
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 use cw_cli::Format;
 use cw_cli::help::{self, Group};
@@ -15,6 +13,9 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use tmpl_cli_core::env::{FORMAT, ROOT};
 use tmpl_cli_core::{APP, Error};
+
+use crate::command::Command;
+use crate::error;
 
 /// Help heading for the flags every command accepts.
 const GLOBAL: &str = "Global options";

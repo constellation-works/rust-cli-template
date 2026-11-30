@@ -7,14 +7,15 @@
 //! [`crate::Store::write`] began, and returns owned values: nothing borrowed
 //! from a connection or a row leaves it.
 
-use crate::contract::{Note, NoteError, NoteId, Priority, Tag, Title};
-use crate::error::{BadRecord, BadRecordReason, Error, RecordLocator, Result};
 use cw_sqlite::rusqlite::types::ValueRef;
 use cw_sqlite::rusqlite::{Connection, OptionalExtension as _, Params, Row, params};
 use std::path::Path;
 use std::str::FromStr;
 use time::format_description::well_known::Rfc3339;
 use time::{OffsetDateTime, UtcOffset};
+
+use crate::contract::{Note, NoteError, NoteId, Priority, Tag, Title};
+use crate::error::{BadRecord, BadRecordReason, Error, RecordLocator, Result};
 
 /// Every column of a note, in the order [`StoredRow::read`] reads them.
 const COLUMNS: &str = "id, title, body, tags, priority, created_at";

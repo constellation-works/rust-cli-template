@@ -3,7 +3,7 @@
 
 The checks live in the scripts/source_style/ package, one module per subject;
 this file is the entry point. Run through scripts/check-source-style.sh (R12,
-R13, R16, R19, R21, R22, R26) and scripts/check-singular-names.sh (R1); each
+R13, R16, R19, R21, R22, R26, R27) and scripts/check-singular-names.sh (R1); each
 passes its mode as the first argument. Every tracked or new `.rs` file is read, apart from a file whose
 leading comment block says `@generated`, which STD-12 exempts. Each breach is
 printed as file:line: rule: message, and any breach exits 1.
@@ -16,11 +16,13 @@ printed as file:line: rule: message, and any breach exits 1.
   read from `mod` declarations, inline or with `#[path]`, as well as from
   paths. ALLOWED_SINGULARS holds singulars that end in `s`.
 - R12: a blank line separates the module documentation (`//!`, `/*! */` and
-  inner attributes) from what follows, the use block from the items around
-  it, each top-level item from the next, and each method of an `impl`
-  (file-scope or in an inline module) from the member before and after it.
-  Doc comments, comments and attributes belong to the item they precede, and
-  a comment inside a use block does not split it.
+  inner attributes) from what follows, the `mod` block and the use block from
+  the items around them, each top-level item from the next, and each method
+  of an `impl` (file-scope or in an inline module) from the member before and
+  after it. Consecutive `mod x;` declarations are one block: no blank line is
+  required between them and one is allowed. An inline `mod x { … }` is an
+  item. Doc comments, comments and attributes belong to the item they
+  precede, and a comment inside a use block does not split it.
 - R13: no line is longer than 100 characters, the width R11 and R13 fix;
   `rustfmt.toml` must not set `max_width` to anything else. A line that lies
   within one string literal (plain, byte, C or raw, maybe followed by the
@@ -48,12 +50,26 @@ printed as file:line: rule: message, and any breach exits 1.
   members of an impl written over several lines are read.
 - R26: no path contains `super::super` (also `super::{super::…}`), read from
   the code with comments and string contents blanked.
+- R27: the `use` items of a module scope (the file, or an inline `mod`) form
+  four groups, each one run (no blank line inside it), separated from the next
+  by a blank line, in this order: (1) imports from outside the crate, (2)
+  imports from inside the crate (a path starting at `crate`, `super`, `self`
+  or a child `mod` declared in the same scope), (3) re-exports (`pub use`
+  with any visibility), (4) re-exports gated by `#[cfg(feature =
+  "test-support")]`. A group may be absent. A group that runs into the next
+  without a blank line, a group out of order and a group split by a blank
+  line each fail. A `use` inside a function body is not read.
 
 Known limits, left to review:
 - R1 reads names, so it cannot tell an irregular plural (`children`) from a
   singular, nor a plural from a singular ending in `s` outside the allow-list.
 - R16 also reads a `use` written inside a macro's tokens (`stringify!`) as an
   import.
+- R27 reads a `use` by its written path: a first segment that is neither a
+  crate root (`crate`, `super`, `self`) nor a `mod` of the same scope is an
+  outside import, so a path through a type or a `use`d alias is read as
+  outside. A cfg attribute other than the test-support feature does not move
+  an import into another group.
 - R19 checks that the comment is there, not that it gives a real reason.
 - R19 finds `rustfmt::skip` as written; a spelling with a comment inside the
   path (`#[rustfmt /* … */ :: skip]`) is not found.
@@ -145,7 +161,7 @@ def main():
             check_item_order(path, lines, 0, len(lines), 0, report)
             check_deep_super(path, lines, report)
         label = "source-style"
-        rules = "R12, R13, R16, R19, R21, R22, R26"
+        rules = "R12, R13, R16, R19, R21, R22, R26, R27"
 
     if breaches:
         print("\n".join(breaches), file=sys.stderr)

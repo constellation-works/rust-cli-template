@@ -5,11 +5,12 @@
     reason = "integration-test helpers set up fixtures and run copied scripts"
 )]
 
-use super::CommandDeadline;
 use cw_testkit::TempRoot;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+
+use super::CommandDeadline;
 
 /// The repository root containing the `scripts/` directory.
 pub(crate) fn repo_root() -> PathBuf {

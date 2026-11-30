@@ -1,6 +1,7 @@
+use cw_cli::{Format, Probe};
+
 use crate::output::tests::support;
 use crate::output::{Payload, StatusPayload};
-use cw_cli::{Format, Probe};
 
 fn status(format: Option<u32>) -> Payload {
     Payload::Status(StatusPayload {

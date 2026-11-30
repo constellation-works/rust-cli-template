@@ -7,11 +7,12 @@
 
 mod show;
 
-use crate::composition::{Ctx, Runtime};
 use cw_app::{App, AuditMeta, Finished, Origin};
 use cw_base::Kind;
 use std::path::PathBuf;
 use tmpl_cli_store::Store;
+
+use crate::composition::{Ctx, Runtime};
 
 /// What the `status` app can be asked to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

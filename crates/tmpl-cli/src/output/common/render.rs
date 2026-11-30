@@ -1,12 +1,5 @@
 //! Writing a command's output and warnings through the kit's sink.
 
-use super::error::report;
-use super::payload::{Output, Payload};
-use crate::error;
-// example:begin
-use crate::output::note::{self, ListedNotePayload, NoteSummaryPayload};
-// example:end
-use crate::output::status;
 // example:begin
 use cw_cli::Mode;
 // example:end
@@ -15,6 +8,14 @@ use std::fmt::Display;
 use std::io::Write;
 use std::process::ExitCode;
 use tmpl_cli_core::Error;
+
+use super::error::report;
+use super::payload::{Output, Payload};
+use crate::error;
+// example:begin
+use crate::output::note::{self, ListedNotePayload, NoteSummaryPayload};
+// example:end
+use crate::output::status;
 
 /// Render a command's outcome and return the process exit code: 0, or the
 /// code the failure's kind calls for, from the kit (STD-01 R20).

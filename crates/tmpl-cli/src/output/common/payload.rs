@@ -6,10 +6,10 @@
 //! or retyping one is a breaking change, pinned by the output goldens. This
 //! shape is deliberately separate from the store's persisted document.
 
-use crate::output::status::StatusPayload;
 use serde::Serialize;
-// example:begin
 
+use crate::output::status::StatusPayload;
+// example:begin
 use crate::output::note::{ListPayload, ListedNotePayload, NotePayload, SkippedRecord};
 // example:end
 

@@ -10,11 +10,6 @@
 //! `note/support.rs` for what they share, and `note/tests/` beside them.
 //! STD-02 R18: split along responsibilities, not by length alone.
 
-use crate::command::common::input;
-use crate::error;
-use crate::output::{
-    ListedNotePayload, NotePayload, NoteSummaryPayload, Output, Payload, SkippedRecord,
-};
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{ArgAction, Args, Subcommand};
 use cw_mcp::schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
@@ -24,6 +19,12 @@ use std::num::NonZeroUsize;
 use tmpl_cli_core::app::note::{self, Limit, ListFilter, NewNote, NoteList, Outcome};
 use tmpl_cli_core::contract::{Body, NoteId, Priority, Tag, Title};
 use tmpl_cli_core::{AuditWarning, Error, Origin, Runtime};
+
+use crate::command::common::input;
+use crate::error;
+use crate::output::{
+    ListedNotePayload, NotePayload, NoteSummaryPayload, Output, Payload, SkippedRecord,
+};
 
 pub(super) const NOTE_EXAMPLES: &str = "\
 Examples:

@@ -33,14 +33,15 @@ mod mcp;
 
 mod output;
 
-pub use cli::every_command;
-pub use mcp::server as mcp_server;
-
-use cli::Invocation;
 use cw_cli::{Logging, Probe};
 use std::ffi::OsString;
 use std::process::ExitCode;
 use tmpl_cli_core::{APP, Env, Origin, Surface};
+
+use cli::Invocation;
+
+pub use cli::every_command;
+pub use mcp::server as mcp_server;
 
 /// The Markdown table of every environment variable the CLI reads: the
 /// kit's, which the kit declares and lists (`KIT_VARS`), then the CLI's own,

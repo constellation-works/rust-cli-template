@@ -22,6 +22,7 @@ mod support;
 
 use cw_testkit::Goldens;
 use std::fs;
+
 use support::Fixture;
 
 /// Output on a fresh data directory named relative to the fixture, so the
