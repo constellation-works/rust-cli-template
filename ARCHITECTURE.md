@@ -150,8 +150,8 @@ composition.rs       Builds the runtime from the captured environment; imports n
 - An app's public surface is `Command`, `Outcome`, its typed `Error` and
   `exec(runtime, origin, command) -> Finished<Outcome>`. `exec` is one line:
   it forwards to the kit's chokepoint, `cw_app::exec`, which starts the
-  audit record of a mutating command (as a failure until the command reports
-  otherwise), runs it, translates its error once and returns the result with
+  required audit start of a mutating command, runs it if the start succeeds,
+  translates its error once and returns the result with
   the pending record. The surface renders the result, then settles the
   record. The app supplies what differs by implementing `cw_app::App` on a
   crate-private marker: its state (the `Store`), whether a command is
@@ -280,12 +280,12 @@ at the pinned commit. Each crate's README there is its contract.
 - `cw-app`: the command path, mechanism only. `App` (what a program supplies:
   state, commands, which are audited, how to run one, what an outcome acted
   on), `exec` (the chokepoint) returning `Finished` (render, then `settle()`;
-  a failed audit write is an `AuditWarning` value), `Runtime` and `Ctx` (the
+  a failed outcome append is an `AuditWarning` value), `Runtime` and `Ctx` (the
   state, the clock, the origin), `Env::capture()` (the only read of the
   process environment; `Env::from_vars` for tests) and `env.app(name)` (the
   program's variables and data directory), and `AuditLog`
   (`<root>/audit.jsonl` under `<root>/.audit.lock`, identifiers only,
-  versioned lines, fails open).
+  versioned lines; starts fail closed and outcomes fail open).
 
 ## Module rules
 

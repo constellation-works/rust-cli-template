@@ -140,13 +140,12 @@ mod unix {
             "--json",
         ]);
         assert_eq!(out.status.code(), Some(1));
-        // The error object comes first; the audit log, refused the same
-        // root, adds its warning after it.
+        // The required audit start refuses the symlink before the write.
         let stderr = support::text(&out.stderr);
         let error = stderr.lines().next().unwrap();
         assert_eq!(
             super::json(error.as_bytes())["code"],
-            "store_symlink",
+            "audit_start_failed",
             "{stderr:?}"
         );
         assert_eq!(fs::read_dir(target).unwrap().count(), 0);
@@ -739,12 +738,13 @@ fn audit_lines(fx: &Fixture) -> Vec<serde_json::Value> {
     std::fs::read_to_string(fx.root().join("audit.jsonl"))
         .unwrap_or_default()
         .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .filter(|line| line["phase"] == "outcome")
         .collect()
 }
 
 #[test]
-fn each_add_writes_one_audit_line_and_reads_write_none() {
+fn each_add_writes_an_audit_pair_and_reads_write_none() {
     // The audit middleware covers mutating commands only (STD-01 R31).
     let fx = Fixture::new();
     fx.ok(&["note", "list"]);
@@ -938,33 +938,18 @@ fn warnings_go_to_stderr_before_the_notice() {
 
 #[cfg(unix)]
 #[test]
-fn json_error_object_precedes_audit_failure_warning_on_stderr() {
+fn json_error_reports_audit_start_failure_before_the_command_runs() {
     let fx = Fixture::new();
     fx.ok(&["note", "add", "seed"]);
-    support::corrupt_store(&fx.root());
     let audit = fx.root().join("audit.jsonl");
     let target = fx.elsewhere("audit-target");
     std::fs::write(&target, b"").unwrap();
     std::fs::remove_file(&audit).unwrap();
     std::os::unix::fs::symlink(&target, &audit).unwrap();
-
     let out = fx.run(&["note", "add", "next", "--json"]);
     assert_eq!(out.status.code(), Some(1));
-    let stderr = support::text(&out.stderr);
-    let first_line = stderr.lines().next().expect("stderr has error line");
-    let err: serde_json::Value = serde_json::from_str(first_line).unwrap_or_else(|err| {
-        panic!("first stderr line must be JSON error object ({err}): {stderr:?}")
-    });
-    assert_eq!(err["code"], "store_corrupt");
-    // The audit failure is a warning after the error object, and the exit
-    // code is the command's own.
-    assert!(
-        stderr
-            .lines()
-            .skip(1)
-            .any(|line| line.starts_with("warning: the audit line for `note add` was not written")),
-        "expected the audit warning after the error: {stderr:?}"
-    );
+    assert_eq!(json(&out.stderr)["code"], "audit_start_failed");
+    assert_eq!(json(&fx.ok(&["note", "list", "--json"]).stdout)["total"], 1);
 }
 
 #[test]
@@ -988,19 +973,19 @@ fn audit_line_records_actor_from_user_or_username_else_null() {
 
     let lines = audit_lines(&fx);
     assert_eq!(lines.len(), 4, "{lines:?}");
-    // The kit's line: format 3, which records the surface.
-    assert_eq!(lines[0]["format"], 3);
+    // The kit's line: format 5, which records the surface.
+    assert_eq!(lines[0]["format"], 5);
     assert_eq!(lines[0]["surface"], "cli");
     assert!(
         lines[0]
-            .get("actor")
+            .get("self_reported_actor")
             .is_some_and(serde_json::Value::is_null),
         "expected explicit null actor: {:?}",
         lines[0]
     );
-    assert_eq!(lines[1]["actor"], "alice");
-    assert_eq!(lines[2]["actor"], "bob");
-    assert_eq!(lines[3]["actor"], "<invalid>");
+    assert_eq!(lines[1]["self_reported_actor"], "alice");
+    assert_eq!(lines[2]["self_reported_actor"], "bob");
+    assert_eq!(lines[3]["self_reported_actor"], "<invalid>");
 }
 
 #[test]
@@ -1190,4 +1175,101 @@ fn help_states_defaults_for_tag_and_json() {
         .find(|line| line.contains("--tag"))
         .expect("--tag line in note add --help");
     assert!(tag_line.contains("[default:"), "got {tag_line:?}");
+}
+
+#[test]
+fn human_times_are_short_utc_and_json_keeps_full_timestamps() {
+    let fx = Fixture::new();
+    let now = time::OffsetDateTime::now_utc();
+    let today = now.replace_time(time::Time::MIDNIGHT);
+    let earlier = today - time::Duration::days(2);
+    let format = &time::format_description::well_known::Rfc3339;
+    let today_stamp = today.format(format).unwrap();
+    let earlier_stamp = earlier.format(format).unwrap();
+    support::execute(
+        &fx.root(),
+        &format!(
+            "INSERT INTO note (id, title, body, tags, priority, created_at) VALUES (1, 'Today', NULL, '[]', 'normal', '{today_stamp}'), (2, 'Earlier', NULL, '[]', 'normal', '{earlier_stamp}');"
+        ),
+    );
+    let output = support::text(&fx.ok(&["note", "list", "--format", "table"]).stdout);
+    assert!(output.contains("00:00"), "{output}");
+    let old_short = format!(
+        "{:02}-{:02} 00:00",
+        u8::from(earlier.month()),
+        earlier.day()
+    );
+    assert!(output.contains(&old_short), "{output}");
+    let detail = support::text(&fx.ok(&["note", "show", "2", "--format", "table"]).stdout);
+    assert!(detail.contains(&old_short), "{detail}");
+    let doc = json(&fx.ok(&["note", "list", "--json"]).stdout);
+    assert_eq!(doc["notes"][0]["created_at"], today_stamp);
+    assert_eq!(doc["notes"][1]["created_at"], earlier_stamp);
+}
+
+#[cfg(unix)]
+#[test]
+fn terminal_table_fits_and_reports_optional_columns() {
+    let fx = Fixture::new();
+    support::execute(&fx.root(), "INSERT INTO note
+        (id, title, body, tags, priority, created_at) VALUES
+        (1, 'A long descriptive note title for testing', 'A long body for testing', '[\"home\"]', 'normal', '2020-01-02T03:04:05Z');");
+    // Python supplies a PTY for stdout while retaining a separate stderr pipe.
+    let runner = r#"import os, pty, subprocess, sys
+master, slave = pty.openpty()
+p = subprocess.Popen([sys.argv[1], 'note', 'list', '--include-body'], stdout=slave, stderr=subprocess.PIPE)
+os.close(slave)
+data = b''
+while True:
+    try:
+        chunk = os.read(master, 4096)
+        if not chunk: break
+        data += chunk
+    except OSError:
+        break
+os.close(master)
+sys.stdout.buffer.write(data.replace(b'\r\n', b'\n'))
+sys.stderr.buffer.write(p.stderr.read())
+sys.exit(p.wait())"#;
+    for (width, present, absent) in [
+        ("120", vec!["BODY", "CREATED", "TAGS"], vec![]),
+        ("60", vec!["CREATED", "TAGS"], vec!["BODY"]),
+        ("40", vec!["TAGS"], vec!["BODY", "CREATED"]),
+        ("26", vec![], vec!["BODY", "CREATED", "TAGS"]),
+    ] {
+        let out = fx
+            .command("python3")
+            .args(["-c", runner, support::BIN])
+            .env("COLUMNS", width)
+            .env("TERM", "dumb")
+            .output_with_deadline()
+            .unwrap();
+        assert!(out.status.success(), "{}", support::text(&out.stderr));
+        let stdout = support::text(&out.stdout);
+        let stderr = support::text(&out.stderr);
+        assert!(
+            stdout
+                .lines()
+                .all(|line| line.chars().count() <= width.parse().unwrap()),
+            "{width}: {stdout}"
+        );
+        assert!(
+            stdout.contains("normal")
+                && stdout.lines().nth(1).unwrap().trim_start().starts_with('1'),
+            "{stdout}"
+        );
+        let header = stdout.lines().next().unwrap();
+        for column in present {
+            assert!(header.contains(column), "{width}: {stdout} {stderr}");
+        }
+        for column in &absent {
+            assert!(
+                !header.contains(column) && stderr.contains(column),
+                "{width}: {stdout} {stderr}"
+            );
+        }
+        if absent.is_empty() {
+            assert!(stderr.is_empty(), "{stderr}");
+        }
+    }
 }

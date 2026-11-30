@@ -94,8 +94,8 @@ alone, so it runs in `make ci-fast` without compiling.
    from the returned `Finished`, turns an `Outcome` into a payload
    (`Output::Notes` or `Output::Note`) with an optional stderr notice and any
    bad-record warnings, and `output::finish` renders it. Only then does the
-   handler settle the audit record, so the line follows the output, and a
-   line that could not be written comes back as an `AuditWarning` that the
+   handler settle the audit outcome, so that line follows the output, and an
+   outcome that could not be written comes back as an `AuditWarning` that the
    surface prints on stderr after the payload or JSON error object, leaving
    the exit code alone.
 5. `output::finish` hands the payload to the sink (writing any bad-record
@@ -179,32 +179,17 @@ add`. The app's `Command::audit` declares it per command with an exhaustive matc
 new command does not compile until it decides. Read-only commands are not
 audited, because they must not write (STD-01 R31).
 
-The audit log is the kit's: `cw_app::AuditLog`, written only by the
-chokepoint's record; the template holds no audit code of its own. For an
-audited command `cw_app::exec` starts the record before the flow runs, in
-the failure state, so an early return or a panic is recorded as a failure,
-never as success; it then marks the outcome: the note id on success
-(`App::target`) and the stable error code on failure. The surface settles
-the record after `output::finish` has rendered, and the kit appends one line
-to `<root>/audit.jsonl` through `cw_fs::append` under its own
-`<root>/.audit.lock` (apart from the database, so a lock timeout on a note
-write still records its failure line within one deadline), creating the
-file `0600`. A read-only command creates no file and takes no lock.
+The audit log is the kit's `cw_app::AuditLog`. The chokepoint writes a
+required start before executing an audited command; a failed start refuses the
+write. After rendering, the surface settles the outcome under the same ID.
+An outcome append failure is reported as a warning without changing the
+command result. Both appends use the kit's separate audit lock. A read-only
+command creates no file and takes no lock.
 
-Each line is `{"format": 3, "at", "surface", "actor", "command", "status",
-"target", "error_code", "duration_ms"}`: identifiers only, never argument
-values or error text (STD-05 R13). `surface` is `cli` or `mcp`; on the
-command line `actor` is the user the captured environment claims (`USER`,
-else `USERNAME`), and through a tool it is the client's name from its
-handshake; `null` when there is none and `<invalid>` when the claim is not
-an identifier. The kit
-reads format 1 (no `actor`) and 2 (no `surface`) lines, which earlier
-builds of the template wrote, through its upgrade steps, and refuses to
-append to a log whose newest line is in a newer format than it writes. The
-log is a side channel, so it fails open (STD-02 R31): a line that cannot be
-written comes back to the surface as an `AuditWarning`, printed as
-`warning: …` on stderr after the command's own output or JSON error object,
-and never changes the command's result or exit code.
+Format 5 records the surface, self-reported actor, effective user ID where
+available, command, status, target, error code and duration, never argument
+values or error messages. The kit reads older formats. A start without an
+outcome has an unknown result.
 
 ## 5a. The MCP surface
 
@@ -277,7 +262,7 @@ as one grouped pull request per ecosystem, a week after a release.
 - Terminal width comes from exported `COLUMNS`, read from the environment
   captured at start. It controls table truncation
   and wrapping of root command summaries on a terminal. Piped help keeps
-  one line per command. Sampling an unexported terminal width needs a
+  start and outcome records per command. Sampling an unexported terminal width needs a
   dependency (`terminal_size`) the template does not take.
 - Usage errors keep clap's multi-line rendering in human mode
   ([4_decisions.md](./4_decisions.md#usage-errors-keep-claps-rendering); the STD-08 deviation is in [the kit's decisions](../kit/4_decisions.md#usage-errors-keep-claps-tips-and-usage-line)).

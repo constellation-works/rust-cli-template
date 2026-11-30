@@ -154,7 +154,11 @@ fn status_output_matches_goldens() {
 #[test]
 fn output_matches_goldens() {
     let fx = Fixture::new();
-    fx.seed();
+    support::execute(&fx.root(), "INSERT INTO note
+        (id, title, body, tags, priority, created_at) VALUES
+        (1, 'Call the plumber', NULL, '[\"home\"]', 'high', '2020-01-02T03:04:05Z'),
+        (2, 'Draft the quarterly report', NULL, '[\"work\",\"writing\"]', 'normal', '2020-01-02T03:04:05Z'),
+        (3, 'Read later', 'An article' || char(10) || 'with two lines', '[]', 'low', '2020-01-02T03:04:05Z');");
     let goldens = goldens();
     let failures: Vec<String> = OUTPUT
         .iter()

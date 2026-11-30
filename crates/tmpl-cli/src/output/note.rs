@@ -6,7 +6,6 @@
 use cw_cli::{Cell, Column, Role, Table};
 use serde::Serialize;
 use time::OffsetDateTime;
-use time::format_description::well_known::Rfc3339;
 use tmpl_cli_core::contract::{Note, Priority};
 
 /// One note in a compact listing (`note list` without `--include-body`),
@@ -187,11 +186,11 @@ pub(super) fn list_table(notes: &[ListedNotePayload], include_body: bool) -> Tab
         Column::new("ID").right(),
         Column::new("PRIORITY"),
         Column::new("TITLE").truncatable(),
-        Column::new("TAGS"),
-        Column::new("CREATED"),
+        Column::new("TAGS").optional(1),
+        Column::new("CREATED").optional(1),
     ];
     if include_body {
-        columns.push(Column::new("BODY").truncatable());
+        columns.push(Column::new("BODY").truncatable().optional(0));
     }
     let mut table = Table::new(columns);
     for note in notes {
@@ -239,7 +238,16 @@ fn tags_cell(tags: &[String]) -> String {
 }
 
 fn timestamp(created_at: OffsetDateTime) -> String {
-    created_at
-        .format(&Rfc3339)
-        .unwrap_or_else(|_| String::from("-"))
+    let utc = created_at.to_offset(time::UtcOffset::UTC);
+    if utc.date() == OffsetDateTime::now_utc().date() {
+        format!("{:02}:{:02}", utc.hour(), utc.minute())
+    } else {
+        format!(
+            "{:02}-{:02} {:02}:{:02}",
+            u8::from(utc.month()),
+            utc.day(),
+            utc.hour(),
+            utc.minute()
+        )
+    }
 }

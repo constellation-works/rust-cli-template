@@ -33,7 +33,7 @@ fn new_note(title: &str) -> NewNote {
 }
 
 #[test]
-fn lock_timeout_audited_command_waits_for_its_deadline_and_records_one_failure_line() {
+fn lock_timeout_audited_command_waits_for_its_deadline_and_records_failure() {
     use crate::app::note::exec;
     use crate::composition::Runtime;
     use cw_app::{Origin, Surface};
@@ -70,7 +70,7 @@ fn lock_timeout_audited_command_waits_for_its_deadline_and_records_one_failure_l
     let finished = exec(&runtime, &origin, Command::Add(new_note("blocked")));
     let elapsed = started.elapsed();
     let err_code = finished.result().unwrap_err().code();
-    // The surface renders before it settles: no line exists yet.
+    // The start is durable before the surface settles the outcome.
     let audit_written_before_settle = fixture::exists(&audit_path);
     let (_result, warning) = finished.settle();
     drop(release_tx);
@@ -84,8 +84,8 @@ fn lock_timeout_audited_command_waits_for_its_deadline_and_records_one_failure_l
     assert_eq!(err_code, "store_locked");
     assert!(warning.is_none(), "unexpected audit warning: {warning:?}");
     assert!(
-        !audit_written_before_settle,
-        "the audit line is written by settle, after rendering"
+        audit_written_before_settle,
+        "the audit start is written before the command runs"
     );
     // A lower bound only: how long a loaded host takes past the deadline is not
     // part of the behaviour under test.
@@ -99,11 +99,15 @@ fn lock_timeout_audited_command_waits_for_its_deadline_and_records_one_failure_l
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(lines.len(), 1, "expected 1 audit line, got {lines:?}");
+    assert_eq!(lines.len(), 2, "expected start and outcome, got {lines:?}");
+    assert_eq!(lines[0]["phase"], "started");
+    assert_eq!(lines[1]["phase"], "outcome");
+    assert_eq!(lines[0]["id"], lines[1]["id"]);
+    let lines = &lines[1..];
     assert_eq!(lines[0]["command"], "note add");
     assert_eq!(lines[0]["status"], "failure");
     assert_eq!(lines[0]["error_code"], "store_locked");
-    assert_eq!(lines[0]["actor"], "alice");
+    assert_eq!(lines[0]["self_reported_actor"], "alice");
     assert_eq!(lines[0]["surface"], "cli");
     assert_eq!(lines[0]["at"], "1970-01-01T00:00:00Z");
 }
