@@ -58,7 +58,6 @@ pub use driver::sqlite::STORE_FILE;
 pub use error::{BadRecord, BadRecordReason, Error, RecordLocator, Result};
 pub use repository::{Snapshot, Tx};
 pub use store::Store;
-
 // example:begin
 pub use repository::{Notes, NotesMut};
 // example:end

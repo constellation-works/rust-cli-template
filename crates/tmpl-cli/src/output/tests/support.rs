@@ -1,6 +1,7 @@
-use crate::output::{self, Output, Payload};
 use cw_cli::{Format, Probe, Sink, Terminal};
 use tmpl_cli_core::{APP, Env};
+
+use crate::output::{self, Output, Payload};
 
 /// The stdout `payload` writes through the kit's sink, as a command's does,
 /// for a reader `probe` describes asking for `format`.

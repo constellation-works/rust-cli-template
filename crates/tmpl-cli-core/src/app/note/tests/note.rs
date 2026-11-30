@@ -19,9 +19,10 @@ mod fixture {
     }
 }
 
-use crate::app::note::{Command, NewNote};
 use time::OffsetDateTime;
 use tmpl_cli_store::contract::Priority;
+
+use crate::app::note::{Command, NewNote};
 
 fn new_note(title: &str) -> NewNote {
     NewNote {

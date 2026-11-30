@@ -28,8 +28,9 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::io::Write;
 use std::process::Stdio;
-use support::{ChildGuard, Fixture};
 use tmpl_cli_core::Env;
+
+use support::{ChildGuard, Fixture};
 
 /// The client name each session's handshake sends.
 const CLIENT: &str = "test-client";

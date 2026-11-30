@@ -15,14 +15,15 @@ mod rule;
 
 mod show;
 
-pub use rule::{DEFAULT_LIMIT, Limit, ListFilter, NewNote, NoteList};
-
-use crate::composition::{Ctx, Runtime};
 use cw_app::{App, AuditMeta, Finished, Origin};
 use cw_base::Kind;
 use std::path::PathBuf;
 use tmpl_cli_store::contract::{Note, NoteId};
 use tmpl_cli_store::{BadRecord, Store};
+
+use crate::composition::{Ctx, Runtime};
+
+pub use rule::{DEFAULT_LIMIT, Limit, ListFilter, NewNote, NoteList};
 
 /// What the `note` app can be asked to do.
 #[derive(Clone, Debug, PartialEq, Eq)]

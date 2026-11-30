@@ -1,8 +1,9 @@
 //! `note show`: one note by id.
 
+use tmpl_cli_store::contract::NoteId;
+
 use super::{Error, Outcome};
 use crate::composition::Ctx;
-use tmpl_cli_store::contract::NoteId;
 
 /// The note with this id, plus any bad records isolated from other entries
 /// in the store. If `id` belongs to a bad record, fails with that

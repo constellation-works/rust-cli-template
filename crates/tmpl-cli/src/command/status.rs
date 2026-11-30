@@ -3,12 +3,13 @@
 //! calls `app::status::exec`, and turns the `Outcome` into a payload
 //! (STD-02 R2).
 
-use crate::output::{Output, Payload, StatusPayload};
 use clap::Args;
 use cw_mcp::schemars::JsonSchema;
 use serde::Deserialize;
 use tmpl_cli_core::app::status::{self, Outcome};
 use tmpl_cli_core::{AuditWarning, Error, Origin, Runtime};
+
+use crate::output::{Output, Payload, StatusPayload};
 
 pub(super) const STATUS_EXAMPLES: &str = "\
 Examples:

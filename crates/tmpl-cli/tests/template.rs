@@ -18,12 +18,12 @@
 
 mod support;
 
-use support::CommandDeadline;
-
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Output;
+
+use support::CommandDeadline;
 
 /// A copy of this repository's files (no `.git/`, `target/` or `.orbit/`)
 /// in a temp root whose children see only `/usr/bin:/bin`: no cargo, so

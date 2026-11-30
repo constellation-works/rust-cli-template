@@ -20,10 +20,11 @@ mod support;
 #[cfg(unix)]
 mod unix {
     //! Modes, links and read-only state (STD-01 R31, STD-05 R7–R9).
-    use super::support::{self, CommandDeadline, Fixture};
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
     use std::path::Path;
+
+    use super::support::{self, CommandDeadline, Fixture};
 
     fn mode(path: &Path) -> u32 {
         fs::metadata(path).unwrap().permissions().mode() & 0o7777
@@ -183,11 +184,11 @@ mod unix {
     }
 }
 
-use support::CommandDeadline;
-
 use std::process::Stdio;
-use support::{ChildGuard, Fixture};
 use tmpl_cli_store::STORE_FILE;
+
+use support::CommandDeadline;
+use support::{ChildGuard, Fixture};
 
 fn json(bytes: &[u8]) -> serde_json::Value {
     serde_json::from_slice(bytes).expect("one JSON document")

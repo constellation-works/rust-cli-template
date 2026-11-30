@@ -13,13 +13,15 @@
 
 // example:begin
 pub(crate) mod note;
-
-pub use note::{Notes, NotesMut};
 // example:end
 
 use cw_sqlite::Reader;
 use cw_sqlite::rusqlite::Connection;
 use std::path::{Path, PathBuf};
+
+// example:begin
+pub use note::{Notes, NotesMut};
+// example:end
 
 /// The store as one read saw it: one read-only connection holding one read
 /// transaction, so every repository call on it sees the same version.

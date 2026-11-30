@@ -69,10 +69,9 @@ def check_blank_lines(path, lines, report):
     scan_units(path, lines, begin, len(lines), 0, "module", report)
 
 
-def scan_units(path, lines, begin, end, depth, mode, report):
-    """The items at `depth` in lines[begin:end], in `mode` module, impl or nested."""
+def units(lines, begin, end, depth):
+    """The items at `depth` in lines[begin:end]: (start row, head row, end row, head code)."""
     row = begin
-    previous = None
     while row < end:
         line = lines[row]
         if line.is_blank():
@@ -112,8 +111,19 @@ def scan_units(path, lines, begin, end, depth, mode, report):
                 break
             unit_end += 1
         unit_end = min(unit_end, end - 1)
+        yield unit_start, head_row, unit_end, head
+        row = unit_end + 1
+
+
+def scan_units(path, lines, begin, end, depth, mode, report):
+    """The items at `depth` in lines[begin:end], in `mode` module, impl or nested."""
+    previous = None
+    for unit_start, head_row, unit_end, head in units(lines, begin, end, depth):
+        declaration = MOD_HEAD.match(head)
         if USE_HEAD.match(head):
             kind = "use"
+        elif declaration and declaration.group(5) == ";":
+            kind = "mod"
         elif mode == "impl" and FN_HEAD.match(head):
             kind = "method"
         else:
@@ -121,11 +131,13 @@ def scan_units(path, lines, begin, end, depth, mode, report):
         if previous is not None and mode != "nested":
             gap = lines[previous[1] + 1 : unit_start]
             separated = any(between.is_blank() for between in gap)
-            same_use_block = previous[0] == "use" and kind == "use"
+            same_block = kind in ("use", "mod") and previous[0] == kind
             grouped_members = mode == "impl" and "method" not in (previous[0], kind)
-            if not separated and not same_use_block and not grouped_members:
+            if not separated and not same_block and not grouped_members:
                 if mode == "impl":
                     where = "member of an impl"
+                elif kind == "mod":
+                    where = "mod block"
                 elif "use" in (kind, previous[0]):
                     where = "use block"
                 else:
@@ -135,10 +147,9 @@ def scan_units(path, lines, begin, end, depth, mode, report):
             body = body_range(lines, head_row, unit_end, depth)
             if body is not None and IMPL_HEAD.match(head):
                 scan_units(path, lines, body[0], body[1], depth + 1, "impl", report)
-            elif body is not None and MOD_HEAD.match(head):
+            elif body is not None and declaration:
                 scan_units(path, lines, body[0], body[1], depth + 1, "nested", report)
         previous = (kind, unit_end)
-        row = unit_end + 1
 
 
 def body_range(lines, head_row, unit_end, depth):

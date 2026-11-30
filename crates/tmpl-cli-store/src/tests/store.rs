@@ -1,9 +1,10 @@
-use crate::Store;
-use crate::error::Error;
 use std::path::Path;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
+
+use crate::Store;
+use crate::error::Error;
 
 /// A write held by another thread until this is dropped, as
 /// another process would hold it.

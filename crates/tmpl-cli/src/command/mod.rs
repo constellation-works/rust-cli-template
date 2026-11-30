@@ -16,9 +16,10 @@ mod status;
 mod note;
 // example:end
 
-use crate::output::Output;
 use clap::Subcommand;
 use tmpl_cli_core::{AuditWarning, Error, Origin, Runtime};
+
+use crate::output::Output;
 
 pub(crate) use status::StatusArgs;
 // example:begin
