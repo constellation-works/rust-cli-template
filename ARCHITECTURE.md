@@ -36,7 +36,7 @@ pin is a change of its own). Every kit crate is pinned to that one rev.
 |-------|------|------|-------------------------------|--------|
 | `tmpl-cli` | binary `tmpl-cli` | `main` (the one read of the arguments; it calls the core's `capture_env()` for the environment, STD-02 R7), argument declarations, the mapping from arguments to an app's `Command`, each command's human view, settling the audit record and printing its warning, the remedy for each error. CLI stdout, stderr and terminal access go through `cw-cli`: the terminal decision, sink, error rendering with the exit code, logging setup and grouped root help are the kit's. The second surface, an MCP server (`tmpl-cli mcp`) with one tool per command and protocol output, is `cw-mcp`'s. | `tmpl-cli-core`, `cw-cli`, `cw-mcp`; `cw-testkit`, `cw-mcp` (its `test-support`) and `tmpl-cli-store` (its `test-support`) as dev-dependencies only | `tmpl-cli-store` as a normal dependency, every other kit crate, `rusqlite`, `tracing-subscriber`, any terminal crate, `rustix` |
 | `tmpl-cli-core` | library | The apps, each a `cw_app::App`, and composition (the runtime every command runs against). | `tmpl-cli-store`, `cw-base`, `cw-app`; `cw-testkit`, `cw-fs` (the capacity the kit's audit reader takes) and the store's `test-support` as dev-dependencies only | `cw-fs` as a normal dependency, `cw-sqlite`, `cw-cli`, `cw-mcp`, `rusqlite`, `clap`, `tracing-subscriber`, any terminal crate, `tempfile`, `rustix` |
-| `tmpl-cli-store` | library | The data directory: the database's driver, one repository per record, the record shapes (`contract`), and the store's stable code for each of the kit's errors. No audit code or file: the audit log is `cw-app`'s. It names no file primitive and no SQLite crate of its own: it reaches the directory through `cw-fs` and the database through `cw-sqlite`, and names `rusqlite` only through its re-export. | `cw-base`, `cw-fs`, `cw-sqlite`; `cw-testkit` as a dev-dependency only | `cw-cli`, `cw-mcp`, `clap`, `tracing-subscriber`, any terminal crate, `tempfile`, `rustix`, `rusqlite` as a dependency of its own |
+| `tmpl-cli-store` | library | By default, owns the data directory: the database's driver, one repository per record, the record shapes (`contract`), and the store's stable code for each of the kit's errors. No audit code or file: the audit log is `cw-app`'s. It names no file primitive and no SQLite crate of its own: it reaches the directory through `cw-fs` and the database through `cw-sqlite`, and names `rusqlite` only through its re-export. | `cw-base`, `cw-fs`, `cw-sqlite`; `cw-testkit` as a dev-dependency only | `cw-cli`, `cw-mcp`, `clap`, `tracing-subscriber`, any terminal crate, `tempfile`, `rustix`, `rusqlite` as a dependency of its own |
 
 `scripts/check-dependency-direction.sh` reads these edges from Cargo's own
 package graph (`cargo metadata --no-deps --locked`), so a quoted or renamed
@@ -175,9 +175,14 @@ composition.rs       Builds the runtime from the captured environment; imports n
   that needs the store's variant gets it back with `downcast_ref`.
 - `composition.rs` builds the runtime from the captured `Env`: the data
   directory is the kit's pure function of it (`--root` > `TMPL_CLI_ROOT` >
-  `$HOME/.tmpl-cli`). Nothing in the core reads the process environment,
-  discovers a path or touches a file: the records are reached through the
-  store and the audit log through the kit.
+  `$HOME/.tmpl-cli`). Nothing in the core reads the process environment or
+  discovers a root. By default, the core leaves file access to the store for
+  its data directory and to the kit for the audit log. Under STD-02 §R47, a
+  non-store unit whose subject is other files may keep that access in one
+  module of its unit; the module uses root-relative paths, refuses absolute
+  paths, `..` and links, takes its root from composition, and reads no
+  environment or discovers a root. It carries a module-level `#![expect]`
+  whose reason cites §R47 for the clippy file-access ban.
 
 ## `tmpl-cli-store`
 
@@ -307,9 +312,14 @@ Three mechanisms hold these rules, each where it is exact:
 
 By clippy, in every crate:
 
-- No `std::fs` function, no `std::path::Path` I/O method and no `std::fs`
-  file, directory, metadata or permission type: file access is `cw_fs`'s,
-  named only by the store.
+- By default, no `std::fs` function, no `std::path::Path` I/O method and no
+  `std::fs` file, directory, metadata or permission type: the store owns the
+  data directory and reaches it through `cw-fs`. Under STD-02 §R47, a
+  non-store library unit whose subject is other files may keep that access
+  in one module of its unit. It uses root-relative paths, refuses absolute
+  paths, `..` and links, takes its root from composition without discovering
+  it, reads no environment, and carries a module-level `#![expect]` whose
+  reason cites §R47 for the clippy file-access ban.
 - No `std::env` function (`var`, `var_os`, `vars`, `vars_os`, `set_var`,
   `remove_var`, `current_dir`, `set_current_dir`, `home_dir`, `temp_dir`,
   `current_exe`, `args`, `args_os`) and no `Env::capture`: the environment
