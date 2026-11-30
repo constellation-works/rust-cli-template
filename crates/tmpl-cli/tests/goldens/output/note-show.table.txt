@@ -2,6 +2,6 @@ id        3
 title     Read later
 priority  low
 tags      -
-created   <timestamp>
+created   01-02 03:04
 body      An article
           with two lines
