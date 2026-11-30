@@ -405,6 +405,36 @@ fn the_workspace_kind_keeps_no_crate_and_its_gates_pass() {
     let out = copy.run("make", &["ci"]);
     assert!(out.status.success(), "make ci: {}", stderr(&out));
     assert!(stderr(&out).contains("test: workspace has no packages yet; skipping"));
+
+    // A first crate is mapped by a linked component page in the generated workspace.
+    fs::create_dir_all(copy.path("crates/demo/src")).unwrap();
+    fs::create_dir_all(copy.path("docs/architecture")).unwrap();
+    copy.write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/demo\"]\nresolver = \"2\"\n",
+    );
+    copy.write(
+        "crates/demo/Cargo.toml",
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    );
+    copy.write(
+        "crates/demo/src/lib.rs",
+        "//! The library; imports no sibling modules.\n",
+    );
+    let overview = copy.read("ARCHITECTURE.md");
+    copy.write(
+        "ARCHITECTURE.md",
+        &format!("{overview}\n[demo](docs/architecture/demo.md)\n"),
+    );
+    copy.write(
+        "docs/architecture/demo.md",
+        "# demo\n\n## `demo`\n\n```\nlib.rs  The library; imports no sibling modules.\n```\n",
+    );
+    copy.check_architecture_map();
+    fs::remove_file(copy.path("docs/architecture/demo.md")).unwrap();
+    let out = copy.run("scripts/check-architecture-map.sh", &[]);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    assert!(stderr(&out).contains("component page docs/architecture/demo.md is missing"));
 }
 
 #[test]

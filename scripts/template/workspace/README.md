@@ -29,12 +29,12 @@ Cargo targets skip until the workspace has its first crate; see [Architecture](A
 <!-- template:begin -->
 ## Starting point
 
-The workspace starts empty. Add a crate to the root Cargo workspace, then describe its place in ARCHITECTURE.md and scripts/check-dependency-direction.sh.
+The workspace starts empty. Add a crate to the root Cargo workspace, then describe its place in ARCHITECTURE.md, its component page under docs/architecture/, and scripts/check-dependency-direction.sh.
 
 This workspace follows the constellation standards in [`docs/standards/`](docs/standards/). Outside the constellation umbrella, [`docs/standards/check.sh`](docs/standards/check.sh) only verifies the vendored files.
 
 <!-- copy: ## Starting point -->
-<!-- copy: This workspace starts empty. Add a crate to Cargo.toml and record its place in ARCHITECTURE.md and scripts/check-dependency-direction.sh. -->
+<!-- copy: This workspace starts empty. Add a crate to Cargo.toml and record its place in ARCHITECTURE.md, its component page under docs/architecture/, and scripts/check-dependency-direction.sh. -->
 <!-- copy: This workspace follows the constellation standards in [`docs/standards/`](docs/standards/). Outside the constellation umbrella, [`docs/standards/check.sh`](docs/standards/check.sh) only verifies the vendored files. -->
 <!-- copy: Generated from the constellation Rust CLI template, version __VERSION__, kind `__KIND__`; [`template.toml`](template.toml) records both. -->
 <!-- template:end -->

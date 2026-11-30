@@ -1,6 +1,6 @@
 ---
 type: architecture
-summary: The crates, their allowed and forbidden edges, each crate's modules, and the rules the structure gates hold them to.
+summary: The crates, their allowed and forbidden edges, the shared layering rules, dependency table, and links to component architecture.
 created_date: 2026-11-25
 updated_date: 2026-11-25
 ---
@@ -10,7 +10,7 @@ updated_date: 2026-11-25
 The layer model that `scripts/check-dependency-direction.sh` enforces
 (STD-02 R1, R6). A lower layer never imports a higher one. Adding a crate or
 an edge changes this file and that script in the same commit. Every crate
-and top-level module has its place here, and every path written in code
+and top-level module has its place in its component page, and every path written in code
 formatting exists (`scripts/check-architecture-map.sh`, STD-02 R43).
 
 ## Crates
@@ -24,7 +24,7 @@ A new crate goes under `crates/` and gets:
 - a member entry in the root `Cargo.toml` (`[workspace] members`);
 - a row in the table below, with what it owns, its internal and kit
   dependencies, and what it must never depend on;
-- a section of its own in this file, headed with the crate's name in code
+- a link here to `docs/architecture/<crate>.md` and a section in that page, headed with the crate's name in code
   formatting, naming each top-level module, its responsibility and allowed
   imports; repeat each module sentence on its first `//!` line, and add a
   first-line `//!` doc on the crate root
@@ -47,8 +47,8 @@ Each crate's README there is its contract.
   (`scripts/check-singular-names.sh`, STD-12 R1), and the source style that
   stable rustfmt cannot check holds (`scripts/check-source-style.sh`, STD-12
   R12, R13, R16, R19, R21, R22, R26, R27).
-- Unit tests live in a sibling `tests/` directory mirroring source file
+- Unit tests live in a sibling tests directory mirroring source file
   names (`scripts/check-test-modules.sh`, STD-02 R19, R20).
-- Only `crates/tmpl-cli/src/output/` touches stdout, stderr or the terminal
+- Only `crates/<binary>/src/output/` touches stdout, stderr or the terminal
   (`scripts/check-terminal-guard.sh`): a binary crate named `tmpl-cli` keeps
   its output there.
