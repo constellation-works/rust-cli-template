@@ -183,9 +183,9 @@ fi
 # about.md describes the template. A copy gets the placeholder card every new
 # codebase starts with, naming the standards its kind adopts.
 if [[ "$KIND" == workspace ]]; then
-  standards="STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-12"
+  standards="STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12"
 else
-  standards="STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-12"
+  standards="STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12"
 fi
 today="$(date -u +%Y-%m-%d)"
 cat >"$ROOT/about.md" <<CARD
