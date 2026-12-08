@@ -2,6 +2,7 @@
 
 Version history of [STD-12](STD-12.md). Adopting repos pin the `version:` in its frontmatter as `STD-12@<version>`; a version changes only when a rule is added, removed or changed in meaning.
 
+- **Editorial (2026-12-03, version unchanged):** R5's why pins its `formation` file citation to commit `b184ee3`, since the file was later renamed. No rule changed (ORB-29404).
 - **v1 (2026-11-25):** initial publication, R1–R19: the core (R1–R10) and the Rust profile (R11–R19). From scribe standard-18 (singular names) and standard-20 (Rust source readability), both the owner's, 2026-11-25.
 - **v2 (2026-11-26):** R6 names the declarations of a source file's child modules, placed after its header documentation and before its imports. From scribe standard-25 (the owner asked for a standard on declaration order; the principle was approved in chat, decision-55) (ORB-28385).
   - R20 (new, Rust profile, MUST): a Rust file's `mod` items, then its `use` items, come before its other items; gate `clippy::arbitrary_source_item_ordering`. Adopting v2: the gate and its fixes land in the re-pin change, or the missing gate is a recorded deviation (scribe standard-25, ORB-28385).
@@ -18,3 +19,4 @@ Version history of [STD-12](STD-12.md). Adopting repos pin the `version:` in its
 - **Editorial (2026-11-29, version unchanged):** Frontmatter `binds` set to the values the owner approved (ORB-29717, from ORB-29563's proposed diff); editorial, version unchanged.
 - **v7 (2026-11-29):** R27 (Rust profile): group 1, imports from outside the crate, is ordered as rustfmt sorts it (std, core, alloc and other crates together), no longer std first; v6's std-first parenthetical asked for an order inside one run that rustfmt decides, so `cargo fmt --check` reverted it. Which files conform changes: a std-first run inside group 1 that rustfmt would reorder no longer conforms. Adopting this version: run `cargo fmt`; the group check is unchanged (ORB-30673, ORB-30596).
 - **Editorial (2026-11-29, version unchanged):** lines that named the owner by name now say "the owner", so the canon names no person now that it is vendored into public repositories (canon design §14 step 8; chief, g-9, under canon-wording, ORB-30750).
+- **Editorial (2026-11-30, version unchanged):** R27's why said `cargo fmt --check` reverts a std-first order; check mode only reports the out-of-order run and exits 1, and write-mode `cargo fmt` applies rustfmt's order. No rule or version change (ORB-30794).
