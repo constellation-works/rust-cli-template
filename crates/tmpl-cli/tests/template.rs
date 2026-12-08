@@ -251,6 +251,8 @@ fn assert_initialized(copy: &Copy, kind: &str) {
             .is_symlink(),
         "{kind}: CLAUDE.md stays a link to AGENTS.md"
     );
+    let out = copy.run("sh", &["docs/standards/check.sh"]);
+    assert!(out.status.success(), "{kind}: standards: {}", stderr(&out));
     // The kit's decisions survive every kind, with an active decision for
     // each deviation the kind's code carries.
     for doc in ["1_overview.md", "2_design.md", "4_decisions.md"] {
@@ -293,11 +295,9 @@ fn the_cli_kind_keeps_the_example_and_names_the_given_repository() {
             "{name}"
         );
     }
-    assert!(
-        copy.read("about.md").contains(
-            "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-12\n"
-        )
-    );
+    assert!(copy.read("about.md").contains(
+        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+    ));
     let repository = copy.read("crates/demo-cli-store/src/repository/mod.rs");
     assert!(!repository.contains("#[allow("), "{repository}");
     assert!(!repository.contains("#[expect("), "{repository}");
@@ -357,11 +357,9 @@ fn the_bare_kind_drops_the_example_leaves_the_repository_out_and_protected_trees
     for manifest in manifests {
         assert!(!manifest.contains("repository"), "{manifest}");
     }
-    assert!(
-        copy.read("about.md").contains(
-            "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-12\n"
-        )
-    );
+    assert!(copy.read("about.md").contains(
+        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+    ));
     let repository = copy.read("crates/demo-cli-store/src/repository/mod.rs");
     assert!(repository.contains("#[expect("), "{repository}");
     assert!(repository.contains("dead_code"), "{repository}");
@@ -389,8 +387,9 @@ fn the_workspace_kind_keeps_no_crate_and_its_gates_pass() {
             .contains("The workspace has no crate yet.")
     );
     assert!(
-        copy.read("about.md")
-            .contains("standards: STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-12\n")
+        copy.read("about.md").contains(
+            "standards: STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+        )
     );
     let readme = copy.read("README.md");
     assert!(

@@ -73,6 +73,7 @@ overlay workspace README.md scripts/template/workspace/README.md
 
 # Files with regions.
 regions AGENTS.md
+regions docs/agent-rules.md
 regions ARCHITECTURE.md
 regions CHANGELOG.md
 regions Cargo.toml
