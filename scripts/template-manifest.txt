@@ -80,6 +80,7 @@ regions Makefile
 regions README.md
 regions CONTRIBUTING.md
 regions SECURITY.md
+regions canon.toml
 regions docs/architecture/README.md
 regions docs/architecture/tmpl-cli.md
 regions docs/architecture/tmpl-cli-core.md
