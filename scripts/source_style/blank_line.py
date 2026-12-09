@@ -132,6 +132,8 @@ def scan_units(path, lines, begin, end, depth, mode, report):
             gap = lines[previous[1] + 1 : unit_start]
             separated = any(between.is_blank() for between in gap)
             same_block = kind in ("use", "mod") and previous[0] == kind
+            if kind == "mod" and previous[0] == "mod" and separated:
+                report(path, unit_start + 1, "R12", "blank line inside a run of mod declarations")
             grouped_members = mode == "impl" and "method" not in (previous[0], kind)
             if not separated and not same_block and not grouped_members:
                 if mode == "impl":

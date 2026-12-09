@@ -166,14 +166,14 @@ mod inner {
 }
 ";
 
-/// Source whose `mod` block follows STD-12 R12: declarations adjacent or one blank line apart,
-/// and the block set off from the module documentation, the `use` items and the items.
+/// Source whose `mod` block follows STD-12@10 R12: consecutive declarations with no blank line
+/// between them, and the block set off from the module documentation, the `use` items and the
+/// items.
 const MOD_BLOCK_ALLOWED: &str = "\
 //! Module blocks.
 
 mod alpha;
 mod beta;
-
 mod gamma;
 #[cfg(test)]
 mod tests;
@@ -181,6 +181,31 @@ mod tests;
 use std::fmt;
 
 pub fn run() {}
+";
+
+/// A run of `mod` declarations with a blank line inside it, which STD-12@10 R12 forbids.
+const MOD_BLOCK_SPACED: &str = "\
+//! Module blocks.
+
+mod alpha;
+mod beta;
+
+mod gamma;
+
+pub fn run() {}
+";
+
+/// An inline module is an item: it ends the run, so the blank lines around it are required.
+const MOD_RUN_ENDED_BY_INLINE: &str = "\
+//! Module blocks.
+
+mod alpha;
+
+mod beta {
+    pub fn run() {}
+}
+
+mod gamma;
 ";
 
 /// Source whose `mod` block runs into the `use` items; one line breaches STD-12 R12.
@@ -287,6 +312,23 @@ fn check_source_style_accepts_adjacent_ordered_impls_and_one_level_of_super() {
 #[test]
 fn check_source_style_reads_consecutive_mod_declarations_as_one_block() {
     let (code, stderr) = source_style(MOD_BLOCK_ALLOWED);
+    assert_eq!(code, Some(0), "{stderr}");
+}
+
+#[test]
+fn check_source_style_rejects_a_blank_line_inside_a_run_of_mod_declarations() {
+    let (code, stderr) = source_style(MOD_BLOCK_SPACED);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("src/lib.rs:6: R12: blank line inside a run of mod declarations"),
+        "{stderr}"
+    );
+    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+}
+
+#[test]
+fn check_source_style_ends_a_mod_run_at_an_inline_module() {
+    let (code, stderr) = source_style(MOD_RUN_ENDED_BY_INLINE);
     assert_eq!(code, Some(0), "{stderr}");
 }
 

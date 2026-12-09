@@ -9,9 +9,7 @@
 //! every app's `exec` forwards to (STD-02 R24), not here.
 
 mod common;
-
 mod status;
-
 // example:begin
 mod note;
 // example:end

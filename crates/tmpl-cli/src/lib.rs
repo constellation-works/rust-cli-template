@@ -24,13 +24,9 @@
 )]
 
 mod cli;
-
 mod command;
-
 mod error;
-
 mod mcp;
-
 mod output;
 
 use cw_cli::{Logging, Probe};

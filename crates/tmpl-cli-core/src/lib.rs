@@ -44,9 +44,7 @@
 )]
 
 pub mod app;
-
 mod composition;
-
 mod environment;
 
 pub use composition::{APP, Runtime, State, start};

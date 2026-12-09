@@ -12,10 +12,8 @@
 //! the detail text of one record), and the colour role of each value.
 
 mod common;
-
 // example:begin
 mod note;
-
 // example:end
 mod status;
 
