@@ -19,9 +19,9 @@ printed as file:line: rule: message, and any breach exits 1.
   inner attributes) from what follows, the `mod` block and the use block from
   the items around them, each top-level item from the next, and each method
   of an `impl` (file-scope or in an inline module) from the member before and
-  after it. Consecutive `mod x;` declarations are one block: no blank line is
-  required between them and one is allowed. An inline `mod x { … }` is an
-  item. Doc comments, comments and attributes belong to the item they
+  after it. Consecutive `mod x;` declarations are one block with no blank
+  line inside it (STD-12@10); an inline `mod x { … }` is an item and ends
+  the block. Doc comments, comments and attributes belong to the item they
   precede, and a comment inside a use block does not split it.
 - R13: no line is longer than 100 characters, the width R11 and R13 fix;
   `rustfmt.toml` must not set `max_width` to anything else. A line that lies

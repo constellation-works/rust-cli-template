@@ -13,5 +13,4 @@
 // example:begin
 pub mod note;
 // example:end
-
 pub mod status;

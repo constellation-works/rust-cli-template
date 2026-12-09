@@ -8,11 +8,8 @@
 //! (`add.rs`, `list.rs`, `show.rs`); the rules they share are in `rule.rs`.
 
 mod add;
-
 mod list;
-
 mod rule;
-
 mod show;
 
 use cw_app::{App, AuditMeta, Finished, Origin};

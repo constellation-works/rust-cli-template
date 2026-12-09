@@ -2,8 +2,6 @@
 
 // example:begin
 mod note;
-
 // example:end
 mod status;
-
 mod support;
