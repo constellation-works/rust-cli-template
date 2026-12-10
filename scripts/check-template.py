@@ -40,6 +40,7 @@ DECISIONS = {
     "standards-check warns locally and fails in CI": KINDS,
     "The vendored standards carry no project frontmatter": KINDS,
     "Standard rules this template does not exercise": KINDS,
+    "Branch cleanup removes worktrees and branches without an ownership check": KINDS,
     "Environment settings fall back rather than refuse": ("cli", "cli-bare"),
     "Usage errors keep clap's tips and usage line": ("cli", "cli-bare"),
     "cw_base::Error holds a boxed cause and carries no non_exhaustive": ("cli", "cli-bare"),

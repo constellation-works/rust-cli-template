@@ -18,6 +18,10 @@ decision = "docs/design/kit/4_decisions.md#the-vendored-standards-carry-no-proje
 rule = "STD-09@4 §R29"
 decision = "docs/design/kit/4_decisions.md#the-vendored-standards-carry-no-project-frontmatter"
 
+[[adopt.deviation]]
+rule = "STD-03@3 §R29"
+decision = "docs/design/kit/4_decisions.md#branch-cleanup-removes-worktrees-and-branches-without-an-ownership-check"
+
 # crates:begin
 [[adopt.deviation]]
 rule = "STD-02@11 §R28"

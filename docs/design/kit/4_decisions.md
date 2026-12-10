@@ -2,7 +2,7 @@
 title: Kit — Decisions
 owner: claude
 created_date: 2026-11-27
-updated_date: 2026-11-27
+updated_date: 2026-12-09
 last_validated: 2026-11-27
 status: Accepted
 feature: kit
@@ -106,6 +106,40 @@ vendored files, breaks the vendoring check and the rule never to edit them.
 - Every other document under `docs/` is held to both rules.
 - Cost: the vendored files stay outside the frontmatter check until the
   canon either carries the frontmatter itself or exempts vendored copies.
+
+## Branch cleanup removes worktrees and branches without an ownership check
+
+**Recorded:** 2026-12
+**Code anchors:** `scripts/cleanup-branches.sh`; `Makefile` `cleanup-branches`
+
+### Context
+
+STD-03@3 §R29 says code that deletes must first establish positively that it
+owns the target and that the target holds nothing unrecoverable, and that
+ownership comes from recorded provenance, never from a location or a name.
+`make cleanup-branches` clears the linked worktrees and local branches that
+finished runs leave behind. Its scope is the point: it keeps only the primary
+and invoking checkouts, `main`, `agent-main` and the branches those kept trees
+check out. It is ported unchanged from Orbit, where it is the same sweep.
+
+### Decision
+
+Deviation from STD-03@3 §R29 for `make cleanup-branches`: the script runs
+`git worktree remove --force` on every other linked worktree and
+`git branch -D` on every other local branch, with no merged or dirty check, no
+confirmation, no dry run and no preservation of uncommitted work first. The
+target is an explicit operator action, and its help line and script header say
+DESTRUCTIVE. The alternative, an ownership check against recorded provenance
+with a dry run before each removal, changes what the command deletes; the port
+keeps Orbit's behaviour, so the deviation stays.
+
+### Consequences
+
+- Run it only when the indiscriminate scope is intended: a dirty or unmerged
+  worktree or branch outside the kept set is deleted with no record.
+- Cost: uncommitted work and commits that exist nowhere else are lost with no
+  recovery from this command, and no gate runs it, so the operator's choice to
+  run it is the only check.
 
 <!-- crates:begin -->
 ## Environment settings fall back rather than refuse
