@@ -1,6 +1,7 @@
 ---
 codebase: rust-cli-template
 owner: daniel
+tier: core
 type: codebase
 summary: This repository is the starting point for a new constellation Rust CLI, with three crates laid out by app, an output contract, a local store, and gates and CI that meet the constellation standards; create a copy with GitHub's Use this template, then run scripts/init.sh with a kind (cli, cli-bare or workspace).
 created_date: 2026-09-26

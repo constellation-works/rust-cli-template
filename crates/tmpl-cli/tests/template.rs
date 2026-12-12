@@ -245,6 +245,10 @@ fn assert_initialized(copy: &Copy, kind: &str) {
             .starts_with("---\ncodebase: demo-cli\n")
     );
     assert!(
+        copy.read("about.md").contains("tier: core\n"),
+        "{kind}: generated about.md declares tier (STD-02 R55)"
+    );
+    assert!(
         fs::symlink_metadata(copy.path("CLAUDE.md"))
             .unwrap()
             .file_type()
