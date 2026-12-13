@@ -131,10 +131,73 @@ fn usage_errors_exit_two() {
 }
 
 #[test]
+fn unknown_flag_usage_has_real_line_breaks() {
+    // A clap usage error is an `error:` line plus the usage and tip as
+    // separate stderr lines, never escaped separator text.
+    let fx = Fixture::new();
+    for args in [&["status", "--bogus"][..], &["frobnicate"][..]] {
+        let out = fx.run(args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(out.stdout.is_empty(), "{args:?} wrote to stdout");
+        let stderr = support::text(&out.stderr);
+        assert!(stderr.contains("error:"), "{args:?}: {stderr:?}");
+        assert!(stderr.contains("Usage:"), "{args:?}: {stderr:?}");
+        assert!(
+            !stderr.contains("\\n"),
+            "{args:?} has escaped separator text: {stderr:?}"
+        );
+        assert!(
+            stderr.lines().count() >= 4,
+            "{args:?} collapsed lines: {stderr:?}"
+        );
+        assert!(
+            stderr.lines().any(|line| line.starts_with("Usage:")),
+            "{args:?} has no usage line: {stderr:?}"
+        );
+    }
+}
+
+#[test]
+fn missing_subcommand_help_has_real_line_breaks() {
+    // No subcommand: clap's help goes to stderr as separate lines.
+    let fx = Fixture::new();
+    let out = fx.run(&[]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let stderr = support::text(&out.stderr);
+    assert!(stderr.contains("Usage:"), "{stderr:?}");
+    assert!(
+        !stderr.contains("\\n"),
+        "escaped separator text: {stderr:?}"
+    );
+    assert!(stderr.lines().count() > 1, "{stderr:?}");
+}
+
+#[test]
+fn usage_error_with_control_characters_stays_escaped_on_separate_lines() {
+    // Per-line escaping is retained: a control character in the error is
+    // visible as an escape, while line breaks stay line breaks.
+    let fx = Fixture::new();
+    let out = fx.run(&["frobnicate\u{1}"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let stderr = support::text(&out.stderr);
+    assert!(!stderr.contains('\u{1}'), "raw control: {stderr:?}");
+    assert!(stderr.contains("\\u{1}"), "control not escaped: {stderr:?}");
+    assert!(
+        !stderr.contains("\\n"),
+        "escaped separator text: {stderr:?}"
+    );
+    assert!(stderr.lines().count() >= 4, "{stderr:?}");
+}
+
+#[test]
 fn a_usage_error_in_json_mode_is_a_json_object() {
     let fx = Fixture::new();
     let out = fx.run(&["--json", "status", "--bogus"]);
     assert_eq!(out.status.code(), Some(2));
+    let text = support::text(&out.stderr);
+    assert_eq!(text.lines().count(), 1, "one JSON object: {text:?}");
     let err = json(&out.stderr);
     assert_eq!(err["code"], "usage_error");
 }
