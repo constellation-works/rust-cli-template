@@ -2,7 +2,7 @@
 title: tmpl-cli — Overview
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-11-27
+updated_date: 2026-12-13
 last_validated: 2026-11-25
 status: Draft
 feature: tmpl-cli
@@ -71,13 +71,13 @@ there.
 | Payloads, each command's view, error and usage reporting through the kit | [crates/tmpl-cli/src/output/](../../../crates/tmpl-cli/src/output/) |
 | The `note` app: `exec`, its `cw_app::App` impl, audited-command table, flows | [crates/tmpl-cli-core/src/app/note/](../../../crates/tmpl-cli-core/src/app/note/) |
 | Next-id rule, list selection (filter, count, limit) | [crates/tmpl-cli-core/src/app/note/rule.rs](../../../crates/tmpl-cli-core/src/app/note/rule.rs) |
-| The chokepoint, `Env`, the audit log and its line format | `cw-app` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/493a18f618e6bb11e2b01e430a648c246245562a/crates/cw-app) |
+| The chokepoint, `Env`, the audit log and its line format | `cw-app` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-app) |
 | Note record shapes, validation | [crates/tmpl-cli-store/src/contract/](../../../crates/tmpl-cli-store/src/contract/) |
-| The one error type and its classification | `cw-base` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/493a18f618e6bb11e2b01e430a648c246245562a/crates/cw-base) |
+| The one error type and its classification | `cw-base` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-base) |
 | The store's codes for the kit's errors | [crates/tmpl-cli-store/src/error.rs](../../../crates/tmpl-cli-store/src/error.rs) |
 | Store facade: read, write transaction | [crates/tmpl-cli-store/src/store.rs](../../../crates/tmpl-cli-store/src/store.rs) |
 | The notes database: file, lock wait; schema steps per table in `schema/` | [crates/tmpl-cli-store/src/driver/sqlite/](../../../crates/tmpl-cli-store/src/driver/sqlite/) |
 | Repositories: the notes' SQL and row mapping | [crates/tmpl-cli-store/src/repository/](../../../crates/tmpl-cli-store/src/repository/) |
-| Private SQLite database: WAL, one write transaction, read-only reader, migrations | `cw-sqlite` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/493a18f618e6bb11e2b01e430a648c246245562a/crates/cw-sqlite) |
-| Append, lock, private state | `cw-fs` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/493a18f618e6bb11e2b01e430a648c246245562a/crates/cw-fs) |
+| Private SQLite database: WAL, one write transaction, read-only reader, migrations | `cw-sqlite` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-sqlite) |
+| Append, lock, private state | `cw-fs` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-fs) |
 | Goldens of help and output | [crates/tmpl-cli/tests/golden.rs](../../../crates/tmpl-cli/tests/golden.rs) |

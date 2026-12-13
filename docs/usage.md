@@ -2,7 +2,7 @@
 type: guide
 summary: "How to run tmpl-cli: its commands, output modes, data directory, environment variables and exit status."
 created_date: 2026-11-22
-updated_date: 2026-11-27
+updated_date: 2026-12-13
 ---
 
 # Using tmpl-cli
@@ -132,9 +132,10 @@ begins, so a write after reads succeeds.
 ## Audit log
 
 `audit.jsonl` holds a start and an outcome for each mutating command,
-linked by an ID. Format 5 records the surface, self-reported actor, host
+linked by an ID. Format 6 records the surface, self-reported actor, host
 effective user ID (where available), command, status, target, error code,
-and duration. It never holds argument values or error messages. Older lines
+and duration. The instruction session and message IDs are null when absent.
+The log excludes argument values and error messages. Older lines
 remain readable. If the start cannot be written, the command fails before
 running; if the outcome cannot be written, the command keeps its result and
 reports a warning on stderr.

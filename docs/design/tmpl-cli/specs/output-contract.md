@@ -2,7 +2,7 @@
 type: design
 summary: "Spec: output contract — streams, modes, JSON fields, readers, sizes, errors and exit codes"
 created_date: 2026-09-26
-updated_date: 2026-11-27
+updated_date: 2026-12-13
 last_validated: 2026-11-27
 ---
 
@@ -96,7 +96,7 @@ agent-facing result and persisted audit record:
 | `note show --json` / `note_show` | Agents and humans fetching one note's full `body` and metadata by id. | ~120 bytes metadata + the single note's `body` (plus `warnings` only when bad rows exist); O(1) note. | Sum of on-demand single-note fetches; not repeated across the whole store. |
 | `note add --json` / `note_add` (incl. audit-failure `warnings`) | Agents and scripts confirming the assigned `id` and normalized fields of the note just written. | ~120 bytes metadata + caller's `body`, plus ~80–150 bytes in `warnings` only if the audit append failed. | ~3–6 KB typical across 24 writes (plus caller-supplied bodies). |
 | JSON error (`--json` stderr / MCP `tool_error`) | Agents and scripts branching on stable `code`, `kind`, `retryable` and `hint` without prose parsing. | ~90–220 bytes (one single-line object); O(1). | ~2.2–5.3 KB if all 24 calls fail; constant per failure. |
-| Audit line (`audit.jsonl`, format 3) | Operators and audit tools (`cw_app::AuditLog::read`) verifying who mutated the store, via which surface, target id and outcome. | ~150–220 bytes per mutating command (`format`, `at`, `surface`, `actor`, `command`, `status`, `target`, `error_code`, `duration_ms`; no argument values or error text). Reads write nothing. | ~4.3 KB across 24 mutations (read bounded by `cw_fs::Cap`); 0 bytes across 24 read-only calls. |
+| Audit events (`audit.jsonl`, format 6) | Operators inspect the start and outcome by ID, surface, self-reported actor, effective user ID, command, target, instruction session and message IDs, status, error code and duration. | About 610 bytes for a typical pair of lines. Reads write nothing. | About 15 KB across 24 mutations. |
 
 ## Errors and exit codes
 
@@ -107,7 +107,7 @@ agent-facing result and persisted audit record:
 | 2 | usage error | clap's rendering, or `{"error": "...", "code": "usage_error", "hint": null}` |
 
 Stable codes: `note_not_found`, `io_error`, `encode_error`, `store_corrupt`,
-`store_bad_record`, `note_id_exhausted`, `store_too_new`,
+`store_bad_record`, `note_id_exhausted`, `store_too_new`, `store_unsettled`,
 `store_locked`, `store_symlink`, `store_foreign_owner`, `store_permissions`,
 `store_not_regular`, `store_too_large`, `store_lock_reentrant`,
 `store_wal_unavailable`, `no_data_dir`, `output_error`, `usage_error`.
