@@ -2,7 +2,7 @@
 title: tmpl-cli — Design
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-11-27
+updated_date: 2026-12-13
 last_validated: 2026-11-27
 status: Draft
 feature: tmpl-cli
@@ -49,7 +49,7 @@ one storage mechanism up once and returns a handle; a repository is one
 record's use of it. The core reaches a record only through
 `snapshot.<record>()` and `tx.<record>()`. The foundation is the cw-kit from
 [constellation-works/satellites](https://github.com/constellation-works/satellites),
-pinned to commit `493a18f618e6bb11e2b01e430a648c246245562a`: `cw-base` (the
+pinned to commit `3f664171bc2bdba03026f911af6225c78f6e05ba`: `cw-base` (the
 one error type every unit translates its typed error into, with its `Kind`
 and stable code), which the store and the core name; `cw-fs` (appends,
 locking and private-state checks, mechanism only) and `cw-sqlite` (one
@@ -186,9 +186,10 @@ An outcome append failure is reported as a warning without changing the
 command result. Both appends use the kit's separate audit lock. A read-only
 command creates no file and takes no lock.
 
-Format 5 records the surface, self-reported actor, effective user ID where
-available, command, status, target, error code and duration, never argument
-values or error messages. The kit reads older formats. A start without an
+Format 6 records the surface, self-reported actor, effective user ID where
+available, command, status, target, error code and duration. The instruction
+session and message IDs are null for commands without an instruction.
+Argument values and error messages stay out of the log. The kit reads older formats. A start without an
 outcome has an unknown result.
 
 ## 5a. The MCP surface

@@ -974,8 +974,13 @@ fn audit_line_records_actor_from_user_or_username_else_null() {
 
     let lines = audit_lines(&fx);
     assert_eq!(lines.len(), 4, "{lines:?}");
-    // The kit's line: format 5, which records the surface.
-    assert_eq!(lines[0]["format"], 5);
+    // A direct CLI call carries no instruction provenance, even with a named actor.
+    for line in &lines {
+        assert_eq!(line["format"], 6);
+        for key in ["instruction_session", "instruction_message"] {
+            assert_eq!(line.get(key), Some(&serde_json::Value::Null), "{line}");
+        }
+    }
     assert_eq!(lines[0]["surface"], "cli");
     assert!(
         lines[0]

@@ -2,7 +2,7 @@
 type: design
 summary: "Spec: store — the notes database, its files and modes, its schema steps, transactions, the record-access seam and bad-record isolation"
 created_date: 2026-09-26
-updated_date: 2026-11-25
+updated_date: 2026-12-13
 last_validated: 2026-11-25
 ---
 
@@ -127,6 +127,7 @@ type or connection borrow escapes. Repository calls return owned values.
 | `store_corrupt` | corrupt | not a SQLite database, or damaged |
 | `store_check_failed` | corrupt | an integrity check reported problems (no command runs one yet) |
 | `store_too_new` | incompatible | a newer schema version |
+| `store_unsettled` | incompatible | SQLite preflight finds a newer migration in the final WAL transaction but cannot establish whether readers see it |
 | `store_bad_record` | corrupt | a note row failed validation |
 | `store_symlink`, `store_foreign_owner`, `store_permissions`, `store_not_regular` | refused | a file or the data directory failed the owner-only checks |
 | `store_too_large`, `store_lock_reentrant` | as the kit classifies them | the kit's other file refusals; the store keeps a code for each, though no current path meets them |

@@ -2,7 +2,7 @@
 type: architecture
 summary: The crates, their allowed and forbidden edges, the shared layering rules, dependency table, and links to component architecture.
 created_date: 2026-09-26
-updated_date: 2026-11-27
+updated_date: 2026-12-13
 ---
 
 # Architecture
@@ -29,8 +29,7 @@ tmpl-cli  ->  tmpl-cli-core  ->  tmpl-cli-store
 dev-dependency only), all from
 [constellation-works/satellites](https://github.com/constellation-works/satellites),
 a git dependency pinned in the root `Cargo.toml` to commit
-`e8e3eb508bd3a06ef0e1885906e5a93a7c51a81d` (no release is published yet; moving the
-pin is a change of its own). Every kit crate is pinned to that one rev.
+`3f664171bc2bdba03026f911af6225c78f6e05ba`. Every kit crate shares that revision.
 
 | Crate | Kind | Owns | Internal and kit dependencies | Banned |
 |-------|------|------|-------------------------------|--------|
