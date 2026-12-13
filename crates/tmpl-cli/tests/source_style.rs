@@ -304,6 +304,18 @@ fn check_source_style_names_each_adjacency_member_order_and_super_breach() {
 }
 
 #[test]
+fn check_source_style_keeps_the_100_column_limit_on_a_doc_line() {
+    // A doc line of 101 columns: STD-12 R13 keeps the width at 100, so a long sentence wraps.
+    let sentence = "a".repeat(97);
+    let (code, stderr) = source_style(&format!("//! {sentence}\n\nfn main() {{}}\n"));
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("src/lib.rs:1: R13: 101 characters, over 100"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn check_source_style_accepts_adjacent_ordered_impls_and_one_level_of_super() {
     let (code, stderr) = source_style(STYLE_ALLOWED);
     assert_eq!(code, Some(0), "{stderr}");

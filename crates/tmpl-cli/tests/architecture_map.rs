@@ -19,7 +19,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use support::CommandDeadline;
-use support::script::{copy_script, isolated_path};
+use support::script::{copy_script, git, isolated_path};
+
+/// A crate root whose imports clause runs past 100 columns, written as one first sentence over two
+/// `//!` lines; each module the clause names is also in the map row.
+const WRAPPED_ROOT: &str = "\
+//! The binary wires the command line over the output, the error types and the record contracts;
+//! it imports cli, contract, error and output.
+
+mod cli;
+mod contract;
+mod error;
+mod output;
+
+fn main() {}
+";
 
 /// A one-crate workspace whose `ARCHITECTURE.md` maps every unit, with the
 /// architecture-map script copied in.
@@ -79,6 +93,51 @@ fn run_architecture_map(temp: &cw_testkit::TempRoot, script: &Path) -> (Option<i
         out.status.code(),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
+}
+
+/// The architecture fixture with its crate root wrapped as `WRAPPED_ROOT`, and each file the
+/// source-style gate reads written to pass it.
+fn wrapped_clause_fixture(root: &Path) -> PathBuf {
+    let script = architecture_fixture(root);
+    let files = [
+        ("crates/demo/src/main.rs", WRAPPED_ROOT),
+        (
+            "crates/demo/src/cli.rs",
+            "//! The flags; imports no sibling modules.\n",
+        ),
+        (
+            "crates/demo/src/output/mod.rs",
+            "//! The output; imports no sibling modules.\n\nmod sink;\n",
+        ),
+        (
+            "crates/demo/src/contract/mod.rs",
+            "//! Record shapes; imports no sibling modules.\n\npub struct RecordId;\n",
+        ),
+        (
+            "crates/demo/src/error.rs",
+            "//! Defines store errors; imports no sibling modules.\n",
+        ),
+    ];
+    for (path, text) in files {
+        let path = root.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let doc = fs::read_to_string(root.join("docs/architecture/demo.md")).unwrap();
+    let doc = doc
+        .replace(
+            "main.rs      The binary; imports cli and output.\n",
+            "main.rs      The binary wires the command line over the output, the error types \
+             and the record contracts; it imports cli, contract, error and output.\n",
+        )
+        .replace(
+            "cli.rs       The flags; imports no sibling modules.\n",
+            "cli.rs       The flags; imports no sibling modules.\n\
+             contract/    Record shapes; imports no sibling modules.\n\
+             error.rs     Defines store errors; imports no sibling modules.\n",
+        );
+    fs::write(root.join("docs/architecture/demo.md"), doc).unwrap();
+    script
 }
 
 #[test]
@@ -273,4 +332,39 @@ fn check_architecture_map_rejects_missing_and_unlinked_component_pages() {
         stderr.contains("has no link to docs/architecture/demo.md"),
         "{stderr}"
     );
+}
+
+#[test]
+fn check_architecture_map_accepts_a_first_sentence_wrapped_over_doc_lines() {
+    let temp = cw_testkit::TempRoot::new("TMPL_CLI").unwrap();
+    let root = temp.path();
+    let script = wrapped_clause_fixture(root);
+    let (code, stderr) = run_architecture_map(&temp, &script);
+    assert_eq!(code, Some(0), "{stderr}");
+    // The same tree passes the source-style gate: both gates accept the wrapped sentence.
+    let style = copy_script("check-source-style.sh", root);
+    copy_script("check-source-style.py", root);
+    git(&temp, root, &["init", "-q"]);
+    let out = temp
+        .command(&style)
+        .env("PATH", isolated_path(&temp))
+        .output_with_deadline()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+}
+
+#[test]
+fn check_architecture_map_reads_only_the_first_sentence_of_a_doc() {
+    let temp = cw_testkit::TempRoot::new("TMPL_CLI").unwrap();
+    let root = temp.path();
+    let script = architecture_fixture(root);
+    fs::write(
+        root.join("crates/demo/src/cli.rs"),
+        "//! The flags; imports no sibling modules.\n\
+         //! Prose after the first sentence is not part of the sentence.\n",
+    )
+    .unwrap();
+    let (code, stderr) = run_architecture_map(&temp, &script);
+    assert_eq!(code, Some(0), "{stderr}");
 }
