@@ -19,9 +19,12 @@
 #   (d) a crate root (each lib or bin target) or a top-level module file
 #       (`<name>.rs`, else `<name>/mod.rs`) does not begin with a `//!` line;
 #   (e) a crate root or top-level module row with a sentence does not match
-#       the unit's first `//!` line, or the unit references a sibling
+#       the unit's first `//!` sentence, or the unit references a sibling
 #       top-level module via `crate::<name>` not named in the row's
-#       `imports` clause (`imports no sibling modules` means none).
+#       `imports` clause (`imports no sibling modules` means none). The first
+#       sentence starts at the first `//!` line and runs over consecutive `//!`
+#       lines to its first full stop, so a long clause wraps within the
+#       100-column limit (STD-12 R13) and still names every module it imports.
 #
 # The crate list comes from `cargo metadata`, so a new crate or module fails
 # the gate until the doc names it, with no edit here. Needs cargo and python3.
@@ -198,6 +201,25 @@ def first_line(path):
             return handle.readline()
     except OSError:
         return ""
+
+def first_sentence(path):
+    """The first //! sentence of a unit: the lines of its first paragraph, joined with single
+    spaces, cut after the first full stop that ends a word. The paragraph runs from the first
+    line up to a blank //! line or to the first line that is not //!, so one sentence may run
+    over several consecutive //! lines."""
+    words = []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for raw in handle:
+                line = raw.rstrip("\r\n")
+                if not line.startswith("//!") or not line[3:].strip():
+                    break
+                words.append(line[3:].strip())
+    except OSError:
+        return ""
+    text = " ".join(words)
+    stop = re.search(r"\.(?=\s|$)", text)
+    return text[:stop.end()] if stop else text
 
 def needs_doc(path, unit):
     if not first_line(path).startswith("//!"):
@@ -427,11 +449,10 @@ for crate in crates:
     for doc, lineno, field, sentence in documented_rows[name]:
         unit_label, mod_name, doc_path, files = unit_files(crate, field)
         if doc_path and os.path.isfile(doc_path):
-            line1 = first_line(doc_path).rstrip("\r\n")
-            if line1.startswith("//!"):
-                actual = line1[3:].strip()
+            if first_line(doc_path).startswith("//!"):
+                actual = first_sentence(doc_path)
                 if actual != sentence:
-                    fail(f"{rel(doc_path)}:1: `{unit_label}` first `//!` line `{actual}` does not match {doc}:{lineno} `{sentence}`")
+                    fail(f"{rel(doc_path)}:1: `{unit_label}` first `//!` sentence `{actual}` does not match {doc}:{lineno} `{sentence}`")
         allowed = parse_imports(sentence)
         siblings = sibling_names if mod_name is None else (sibling_names - {mod_name})
         referenced = set()
