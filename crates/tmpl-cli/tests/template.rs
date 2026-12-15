@@ -255,6 +255,9 @@ fn assert_initialized(copy: &Copy, kind: &str) {
             .is_symlink(),
         "{kind}: CLAUDE.md stays a link to AGENTS.md"
     );
+    // The vendored Rust style check discovers tracked and untracked sources via Git.
+    let init = copy.run("git", &["init", "-q"]);
+    assert!(init.status.success(), "{kind}: git init: {}", stderr(&init));
     let out = copy.run("sh", &["docs/standards/check.sh"]);
     assert!(out.status.success(), "{kind}: standards: {}", stderr(&out));
     // The kit's decisions survive every kind, with an active decision for
@@ -300,7 +303,7 @@ fn the_cli_kind_keeps_the_example_and_names_the_given_repository() {
         );
     }
     assert!(copy.read("about.md").contains(
-        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-09,STD-11,STD-12,STD-16\n"
     ));
     let repository = copy.read("crates/demo-cli-store/src/repository/mod.rs");
     assert!(!repository.contains("#[allow("), "{repository}");
@@ -362,7 +365,7 @@ fn the_bare_kind_drops_the_example_leaves_the_repository_out_and_protected_trees
         assert!(!manifest.contains("repository"), "{manifest}");
     }
     assert!(copy.read("about.md").contains(
-        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+        "standards: STD-01,STD-02,STD-03,STD-04,STD-05,STD-06,STD-09,STD-11,STD-12,STD-16\n"
     ));
     let repository = copy.read("crates/demo-cli-store/src/repository/mod.rs");
     assert!(repository.contains("#[expect("), "{repository}");
@@ -392,7 +395,7 @@ fn the_workspace_kind_keeps_no_crate_and_its_gates_pass() {
     );
     assert!(
         copy.read("about.md").contains(
-            "standards: STD-02,STD-03,STD-04,STD-05,STD-06,STD-08,STD-09,STD-11,STD-12\n"
+            "standards: STD-02,STD-03,STD-04,STD-05,STD-06,STD-09,STD-11,STD-12,STD-16\n"
         )
     );
     let readme = copy.read("README.md");
