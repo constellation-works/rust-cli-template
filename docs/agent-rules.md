@@ -32,7 +32,7 @@ These rules are part of the [agent guide](../AGENTS.md).
 <!-- crates:begin -->
 - After an intended change to help or output, run `make goldens UPDATE=1` and review the diff as a contract change.
 <!-- crates:end -->
-- `make ci` (everything, including tests and doctests) runs in CI on Linux and macOS.
+- `make ci` (everything, including tests and doctests) runs in CI on Linux and macOS. A pull request, or a push to `agent-main` whose previous push has a successful run, that changes only plain-text design documents (`docs/design/**/*.md`, `docs/INDEX.md`) runs `make ci-fast` on Linux and skips the build, the tests, the macOS job and the MSRV job; `.github/ci_docs.py` classifies the complete diff, both sides of a move included, and any uncertainty, a manual run or a release keeps every check (STD-04 R32). `README.md`, `docs/usage.md`, the architecture pages and the agent guides are inputs to tests and structure checks, so a change to one of them is functional.
 
 ## Code
 

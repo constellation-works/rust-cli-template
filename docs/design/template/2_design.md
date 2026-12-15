@@ -2,8 +2,8 @@
 title: Template — Design
 owner: claude
 created_date: 2026-12-08
-updated_date: 2026-12-08
-last_validated: 2026-12-08
+updated_date: 2026-12-15
+last_validated: 2026-12-15
 status: Draft
 feature: template
 doc_role: design
@@ -69,6 +69,14 @@ The gates that keep the kinds real:
   copy, checks that none of the template's name or summary is left, checks that
   the copy records every deviation its code carries, then runs `make ci` there.
   The job is not optional: a kind exists only as the result of the script.
+- `.github/ci_docs.py` decides whether a change is prose only: design
+  documents (`docs/design/**/*.md`, `docs/INDEX.md`) and nothing else, read
+  from the complete diff on a pull request or a covered push to `agent-main`.
+  `ci.yml` then runs `make ci-fast` on Linux and skips the build, the tests,
+  macOS and MSRV; `template.yml` skips the init builds when only the
+  manifest's `template` documents changed. Its fixtures
+  (`.github/test_ci_docs.py`) run in `make structure` in the template and in
+  every kind ([decision](./4_decisions.md#ci-narrows-only-for-design-prose-and-a-shipped-file-never-counts-as-prose)).
 
 ## 2. Version and drift reporting
 

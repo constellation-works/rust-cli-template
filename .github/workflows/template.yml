@@ -3,6 +3,8 @@ name: template
 on:
   push: { branches: [agent-main] }
   pull_request:
+  # A manual run always keeps every check.
+  workflow_dispatch:
 permissions:
   contents: read
 # As in ci.yml: a newer push cancels the run it supersedes, except on
@@ -11,6 +13,42 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/agent-main' }}
 jobs:
+  # Decide whether the change is prose only (.github/ci_docs.py), as in
+  # ci.yml, but a Markdown file counts only when the manifest keeps it for the
+  # template: a shipped file changes every copy. Only a pull request, or a push
+  # to agent-main whose previous run of this workflow succeeded, can narrow.
+  changes:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/agent-main')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Check previous push coverage
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+        run: |
+          # A superseded or failed push must not be hidden by a docs change.
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] &&
+             gh api "repos/$GITHUB_REPOSITORY/actions/workflows/template.yml/runs?event=push&branch=agent-main&head_sha=$BASE&per_page=1" \
+               --jq '.workflow_runs[0] | [.head_sha, .conclusion] | @tsv' | grep -Fxq "$BASE"$'\t'success; then
+            echo 'covered=true' >> "$GITHUB_OUTPUT"
+          fi
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          COVERED: ${{ steps.previous.outputs.covered }}
+          SHIPPED_MANIFEST: scripts/template-manifest.txt
+        run: python3 -I .github/ci_docs.py | tee -a "$GITHUB_STEP_SUMMARY"
+
   # A pull request that changes a shipped file raises version in template.toml.
   # It also runs on push to agent-main against HEAD^, so a squash merge that
   # changes shipped files without raising the version fails on agent-main at
@@ -32,9 +70,14 @@ jobs:
           fi
 
   # One job per kind: initialize a scratch copy, check that none of the
-  # template's own text is left, then run the copy's full gate.
+  # template's own text is left, then run the copy's full gate. A prose-only
+  # change to the template's own documents leaves every copy as it was: the
+  # job reports success without building, and ci.yml runs the documentation
+  # gate on the change.
   init:
     name: init (${{ matrix.kind }})
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -44,19 +87,28 @@ jobs:
     env:
       STANDARDS_STRICT: "1"
       KIND: ${{ matrix.kind }}
+      DOCS_ONLY: ${{ needs.changes.result == 'success' && needs.changes.outputs.docs == 'true' }}
     # Pinned as in ci.yml (STD-05 R23).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prose only (no copy is built)
+        if: env.DOCS_ONLY == 'true'
+        run: echo "::notice title=Prose-only change::The template's own documents changed; every copy is as it was."
       - name: Read the pinned toolchain
         id: toolchain
+        if: env.DOCS_ONLY != 'true'
         run: echo "channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >>"$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        if: env.DOCS_ONLY != 'true'
         with: { toolchain: "${{ steps.toolchain.outputs.channel }}", components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.DOCS_ONLY != 'true'
         with: { key: "${{ matrix.kind }}" }
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        if: env.DOCS_ONLY != 'true'
         with: { tool: "cargo-nextest@0.9.136,cargo-deny@0.19.9" }
       - name: Initialize a scratch copy
+        if: env.DOCS_ONLY != 'true'
         run: |
           scratch="$RUNNER_TEMP/copy"
           mkdir "$scratch"
@@ -70,6 +122,7 @@ jobs:
           git -C "$scratch" add -A
           echo "SCRATCH=$scratch" >>"$GITHUB_ENV"
       - name: No template text is left
+        if: env.DOCS_ONLY != 'true'
         run: |
           if git -C "$SCRATCH" grep -n -I -i \
               -e 'rust-cli-template' -e 'starting point for a new constellation Rust CLI' \
@@ -78,6 +131,8 @@ jobs:
             exit 1
           fi
       - name: The copy records every deviation its code carries
+        if: env.DOCS_ONLY != 'true'
         run: python3 -I scripts/check-template.py --decisions "$SCRATCH" "$KIND"
       - name: make ci in the copy
+        if: env.DOCS_ONLY != 'true'
         run: make -C "$SCRATCH" ci

@@ -18,7 +18,10 @@ pin and pins the cargo-deny and cargo-nextest versions.
 ## Required checks
 
 A pull request targets `agent-main` and must pass `make ci` on Linux and
-macOS in CI. Before handing a change over, run at least:
+macOS in CI. A change proven to be design prose only (`docs/design/**/*.md` and
+`docs/INDEX.md`; `.github/ci_docs.py` decides) runs `make ci-fast` on Linux and
+skips the build, the tests and the native and MSRV jobs; a manual run keeps
+every check. Before handing a change over, run at least:
 
 ```sh
 make ci-fast          # formatting, structure and source style, docs and standards
