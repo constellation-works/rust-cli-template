@@ -3,25 +3,66 @@ on:
   # main receives only releases of commits that already passed here.
   push: { branches: [agent-main] }
   pull_request:
+  # A manual run always keeps every check.
+  workflow_dispatch:
 permissions:
   contents: read
 # One run per branch or pull request: a newer push cancels the run it
-# supersedes, except on agent-main, where every merged commit keeps its run.
+# supersedes. On agent-main a run in progress finishes and only the newest
+# waiting run follows it (the one it replaces is cancelled, which the next
+# push's coverage check below counts as not covered).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/agent-main' }}
 jobs:
-  ci:
-    strategy:
-      fail-fast: false
-      matrix:
-        # Both: path handling and file locking differ between them.
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  # Decide whether the change is prose only (.github/ci_docs.py). Only a pull
+  # request, or a push to agent-main whose previous push has a successful run,
+  # can narrow; a manual run is skipped here and keeps every check, as does
+  # any uncertainty about the diff.
+  changes:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/agent-main')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Check previous push coverage
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+        run: |
+          # A superseded or failed push must not be hidden by a docs change.
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] &&
+             gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=agent-main&head_sha=$BASE&per_page=1" \
+               --jq '.workflow_runs[0] | [.head_sha, .conclusion] | @tsv' | grep -Fxq "$BASE"$'\t'success; then
+            echo 'covered=true' >> "$GITHUB_OUTPUT"
+          fi
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          COVERED: ${{ steps.previous.outputs.covered }}
+        run: python3 -I .github/ci_docs.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Linux keeps the general checks on every change. For a prose-only change
+  # it runs the no-compile gate (`make ci-fast`) and skips the build, the
+  # tests and the tools they need.
+  linux:
+    name: ci (ubuntu-latest)
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
     # A hard wall-clock bound outside the process (STD-03 R22); nextest's
     # per-test timeouts are the inner bound.
     timeout-minutes: 30
     env:
+      DOCS_ONLY: ${{ needs.changes.result == 'success' && needs.changes.outputs.docs == 'true' }}
       # In CI a missing docs/standards/ vendor is a failure, not a warning.
       # (GitHub also sets CI=true, which makes a missing gate tool fail.)
       STANDARDS_STRICT: "1"
@@ -41,13 +82,50 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with: { toolchain: "${{ steps.toolchain.outputs.channel }}", components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.DOCS_ONLY != 'true'
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        if: env.DOCS_ONLY != 'true'
+        with: { tool: "cargo-nextest@0.9.136,cargo-deny@0.19.9" }
+      - name: Prose only (build, tests, native and MSRV jobs skipped)
+        if: env.DOCS_ONLY == 'true'
+        run: |
+          echo "::notice title=Prose-only change::Building, testing and the native and MSRV jobs are skipped; make ci-fast ran."
+          make ci-fast
+      - name: Everything
+        if: env.DOCS_ONLY != 'true'
+        run: make ci
+
+  # Path handling and file locking differ between Linux and macOS, so a
+  # change that is not proven to be prose only runs here too. A skipped job
+  # leaves its required check passing without taking a native runner.
+  macos:
+    name: ci (macos-latest)
+    needs: changes
+    if: ${{ !cancelled() && !(needs.changes.result == 'success' && needs.changes.outputs.docs == 'true') }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      STANDARDS_STRICT: "1"
+    # Pinned as above (STD-05 R23).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - name: Read the pinned toolchain
+        id: toolchain
+        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >>"$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with: { toolchain: "${{ steps.toolchain.outputs.channel }}", components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with: { tool: "cargo-nextest@0.9.136,cargo-deny@0.19.9" }
       - run: make ci
 
   # The oldest Rust the code supports (`rust-version` in Cargo.toml) still
-  # builds every target; the pinned toolchain above is newer.
+  # builds every target; the pinned toolchain above is newer. A prose-only
+  # change builds nothing, so it skips this job.
   msrv:
+    needs: changes
+    if: ${{ !cancelled() && !(needs.changes.result == 'success' && needs.changes.outputs.docs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

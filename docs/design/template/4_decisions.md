@@ -2,8 +2,8 @@
 title: Template — Decisions
 owner: claude
 created_date: 2026-12-08
-updated_date: 2026-12-08
-last_validated: 2026-12-08
+updated_date: 2026-12-15
+last_validated: 2026-12-15
 status: Draft
 feature: template
 doc_role: decisions
@@ -155,3 +155,43 @@ fixed.
   the change by version.
 - Cost: a template fix is larger than the line that was wrong, and each raises
   the version.
+
+## CI narrows only for design prose, and a shipped file never counts as prose
+
+**Recorded:** 2026-12-15
+**Code anchors:** `.github/ci_docs.py`; `.github/test_ci_docs.py`; `.github/workflows/ci.yml`; `.github/workflows/template.yml`
+
+### Context
+
+STD-04 R32 asks CI to run documentation checks and skip unrelated builds, tests
+and native jobs for a pull request or an integration push proven to change
+prose alone, and to keep every check when scope is uncertain, for a manual run
+and for a release. Formation's selector was the model. The template differs in
+two ways: its crate kinds read `README.md` and `docs/usage.md` in tests (the
+documented examples run and the variables table is compared), and a Markdown
+file it ships changes every copy, which the init jobs must then rebuild.
+
+### Decision
+
+`.github/ci_docs.py` ships to every kind and classifies the complete diff from
+the base, both sides of a move included. Only plain-text `docs/design/**/*.md`
+and `docs/INDEX.md` count as prose, in a plain mode, on a pull request or on a
+push to `agent-main` whose previous push has a successful run of the same
+workflow. The architecture pages, the agent guides, `README.md` and
+`docs/usage.md` stay functional in every kind, the `workspace` kind included,
+so one list serves all three. A prose-only change runs `make ci-fast` on Linux
+(the required result stays) and skips the build, the tests, the macOS job and
+the MSRV job. `template.yml` runs the same script with the manifest, so a path
+counts only when it is a `template` entry that is not an overlay source; a
+prose-only change to the template's own documents leaves every copy as it was,
+and the version check runs either way. A manual run, a tag, an empty or
+unreadable diff and a missing manifest keep every check.
+
+### Consequences
+
+- A design-document pull request no longer takes a macOS runner, a build or an
+  init job; the documentation checks and the version check still report.
+- Classifier fixtures run in `make structure`, in the template and in each copy.
+- Cost: a shipped design document, for example the kit's decisions, still runs
+  every job in the template, and a pending `agent-main` run replaced by a newer
+  one makes the next push uncovered, so it runs in full.

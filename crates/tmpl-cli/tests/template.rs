@@ -98,6 +98,49 @@ impl Copy {
         )
     }
 
+    /// The CI scope selector's fixtures, run in this copy as `make structure`
+    /// runs them. Their scratch repository goes in the private temp root.
+    fn scope_fixtures(&self) -> Output {
+        self.temp
+            .command("python3")
+            .args(["-I", ".github/test_ci_docs.py"])
+            .env("TMPDIR", self.temp.path())
+            .current_dir(&self.root)
+            .output_with_deadline()
+            .unwrap()
+    }
+
+    /// Whether the selector takes the pull request that changes this
+    /// repository from `base` for prose only, with the manifest of the paths
+    /// kept for the template when one is given.
+    fn prose_only(&self, base: &str, manifest: Option<&str>) -> bool {
+        let output = self.temp.path().join("scope-output");
+        fs::write(&output, "").unwrap();
+        let mut command = self.temp.command("python3");
+        command
+            .args(["-I", ".github/ci_docs.py"])
+            .env("GITHUB_EVENT_NAME", "pull_request")
+            .env("BASE", base)
+            .env("GITHUB_OUTPUT", &output)
+            .current_dir(&self.root);
+        if let Some(manifest) = manifest {
+            command.env("SHIPPED_MANIFEST", manifest);
+        }
+        let out = command.output_with_deadline().unwrap();
+        assert!(out.status.success(), "selector: {}", stderr(&out));
+        match fs::read_to_string(&output).unwrap().trim() {
+            "docs=true" => true,
+            "docs=false" => false,
+            other => panic!("unexpected selector output {other:?}"),
+        }
+    }
+
+    /// The commit the repository is at.
+    fn head(&self) -> String {
+        let out = self.run("git", &["rev-parse", "HEAD"]);
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
     /// A git repository holding every file, as a new repository would.
     fn commit(&self, message: &str) {
         for args in [
@@ -276,6 +319,22 @@ fn assert_initialized(copy: &Copy, kind: &str) {
     assert!(
         out.status.success(),
         "{kind}: kit decisions: {}",
+        stderr(&out)
+    );
+    // The CI scope selector ships with its fixtures and the workflow that
+    // runs it (STD-04 R32); the fixtures pass in the copy.
+    for shipped in [
+        ".github/ci_docs.py",
+        ".github/test_ci_docs.py",
+        ".github/workflows/ci.yml",
+    ] {
+        assert!(copy.path(shipped).exists(), "{kind}: {shipped} is missing");
+    }
+    let out = copy.scope_fixtures();
+    assert!(
+        out.status.success(),
+        "{kind}: scope fixtures: {}{}",
+        String::from_utf8_lossy(&out.stdout),
         stderr(&out)
     );
 }
@@ -729,4 +788,54 @@ fn the_version_check_counts_overlays_and_fails_when_git_diff_fails() {
     copy.commit("unrelated");
     let out = check(&copy);
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+}
+
+#[test]
+fn the_scope_selector_narrows_for_the_templates_own_prose_and_never_for_a_shipped_file() {
+    let copy = Copy::new();
+    copy.commit("base");
+    let base = copy.head();
+    let manifest = Some("scripts/template-manifest.txt");
+    let append = |path: &str| {
+        let text = copy.read(path);
+        let more = if path.ends_with(".py") {
+            "# More."
+        } else {
+            "More."
+        };
+        copy.write(path, &format!("{text}\n{more}\n"));
+    };
+
+    // A document only the template keeps is prose, and its change needs no
+    // version raise: the version check passes beside the narrowed scope.
+    append("docs/design/template/2_design.md");
+    copy.commit("template prose");
+    assert!(copy.prose_only(&base, manifest));
+    let out = copy.run("scripts/check-template-version.sh", &[&base]);
+    assert!(out.status.success(), "{}", stderr(&out));
+
+    // A design document that ships to every copy keeps every check in the
+    // template, though a project that does not ship it narrows.
+    append("docs/design/kit/4_decisions.md");
+    copy.commit("shipped design document");
+    assert!(!copy.prose_only(&base, manifest));
+    assert!(copy.prose_only(&base, None));
+    let out = copy.run("scripts/check-template-version.sh", &[&base]);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+
+    // The documents a test or a structure check reads, an overlay source and
+    // the selector itself are functional.
+    for path in [
+        "README.md",
+        "docs/usage.md",
+        "ARCHITECTURE.md",
+        "scripts/template/workspace/ARCHITECTURE.md",
+        ".github/ci_docs.py",
+    ] {
+        let before = copy.head();
+        append(path);
+        copy.commit(path);
+        assert!(!copy.prose_only(&before, manifest), "{path}");
+        assert!(!copy.prose_only(&before, None), "{path}");
+    }
 }
