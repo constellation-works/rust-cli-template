@@ -1,0 +1,126 @@
+name: Signed release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'tag' && !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Build the tagged CLI
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          source scripts/release-lib.sh
+          check_tag "$GITHUB_REF_NAME"
+          test ! -f scripts/init.sh
+          test -s release-signing.pub
+          cargo build --locked --release --bin tmpl-cli --target "$TARGET"
+          mkdir dist
+          cp "target/$TARGET/release/tmpl-cli" "dist/tmpl-cli-$GITHUB_REF_NAME-$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: binary-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Sign release identities
+        env:
+          RELEASE_SIGNING_KEY_PEM: ${{ secrets.RELEASE_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          key=${RELEASE_SIGNING_KEY_PEM:?missing signing key}
+          unset RELEASE_SIGNING_KEY_PEM
+          printf '%s\n' "$key" | bash scripts/release-assets.sh sign "$GITHUB_REF_NAME" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    needs: sign
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: signed, path: dist}
+      - name: Verify and run the signed installation
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          export INSTALL_BIN_DIR="$RUNNER_TEMP/verified"
+          bash install.sh "$GITHUB_REF_NAME" "$PWD/dist"
+          bash scripts/install-npm.sh "$GITHUB_REF_NAME" "$PWD/dist" "$RUNNER_TEMP/npm"
+          cmp "$RUNNER_TEMP/npm/bin/tmpl-cli" "$INSTALL_BIN_DIR/tmpl-cli"
+          cmp "$INSTALL_BIN_DIR/tmpl-cli" "dist/tmpl-cli-$GITHUB_REF_NAME-$TARGET"
+          test "$("$INSTALL_BIN_DIR/tmpl-cli" --version)" = "tmpl-cli ${GITHUB_REF_NAME#v}"
+
+  publish:
+    needs: smoke
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: signed, path: dist}
+      - name: Recheck the tag and publish exactly the verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash scripts/release-assets.sh verify "$GITHUB_REF_NAME" dist > "$RUNNER_TEMP/assets"
+          mapfile -t files < "$RUNNER_TEMP/assets"
+          test "${#files[@]}" = 12
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$(git rev-parse HEAD)"
+          awk -v tag="$GITHUB_REF_NAME" '
+            /^## / { active = ($0 == "## " tag); if (active) count++; next }
+            active && NF { print; body = 1 }
+            END { if (count != 1 || !body) exit 1 }
+          ' CHANGELOG.md > "$RUNNER_TEMP/changes"
+          gh release create "$GITHUB_REF_NAME" --verify-tag -F "$RUNNER_TEMP/changes" "${files[@]}"

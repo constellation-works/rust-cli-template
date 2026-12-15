@@ -25,6 +25,8 @@ Prerequisites: a Rust toolchain with Cargo and a checkout of this repository.
 cargo install --path crates/tmpl-cli --locked
 ```
 
+For signed downloads, updates and recovery, see [Release verification](RELEASING.md).
+
 See where it keeps its data, and the store's format once one exists.
 
 ```sh

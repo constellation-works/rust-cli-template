@@ -48,6 +48,13 @@ example docs/design/tmpl-cli
 # The crates and what only they use.
 crates crates
 crates Cargo.lock
+crates .github/workflows/release.yml
+crates install.sh
+crates scripts/install-npm.sh
+crates RELEASING.md
+crates scripts/release-assets.sh
+crates scripts/release-lib.sh
+crates scripts/test-release.sh
 crates docs/usage.md
 crates docs/architecture
 
