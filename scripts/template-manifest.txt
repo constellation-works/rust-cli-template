@@ -67,6 +67,7 @@ template scripts/template
 template .github/workflows/template.yml
 template crates/tmpl-cli/tests/template.rs
 template docs/design/template
+template constellation.toml
 
 # Rewritten for the copy.
 generated about.md
