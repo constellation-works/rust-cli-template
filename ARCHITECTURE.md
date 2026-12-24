@@ -28,7 +28,8 @@ tmpl-cli  ->  tmpl-cli-core  ->  tmpl-cli-store
 `cw-base`, `cw-fs`, `cw-sqlite`, `cw-app`, `cw-cli` and `cw-mcp` are the cw-kit, with `cw-testkit` (test isolation, a
 dev-dependency only), all from
 [constellation-works/satellites](https://github.com/constellation-works/satellites),
-pinned together at version 0.1.0 from crates.io in the root `Cargo.toml`.
+each pinned to its own crates.io release in the root `Cargo.toml` and moved
+together.
 
 | Crate | Kind | Owns | Internal and kit dependencies | Banned |
 |-------|------|------|-------------------------------|--------|
