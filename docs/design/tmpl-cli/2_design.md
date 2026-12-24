@@ -2,7 +2,7 @@
 title: tmpl-cli — Design
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-12-13
+updated_date: 2026-12-23
 last_validated: 2026-11-27
 status: Draft
 feature: tmpl-cli
@@ -238,6 +238,7 @@ and reads no environment of its own.
 | `cargo deny check` | `ci-lint` | advisories, licenses, sources |
 | nextest `--no-tests=fail` (timeouts in `.config/nextest.toml`, no retries), then `cargo test --doc` | `test` | behaviour, and runnable doc examples |
 | help and output goldens from the built binary, and the MCP `tools/list` golden | `goldens` | the public surfaces (STD-01 R24) |
+| `tests/help.rs` on every help page of the built binary | `test` | each option on one line of at most 100 columns; a flat list up to seven commands and headings above; the shared setup commands first (STD-01 R22, R41, R42) |
 | `check-template.py` (the template's own; removed by `scripts/init.sh`) | `ci-fast` (`structure`) | the example is removable: note-named paths and note references only in the `example` entries and regions of `scripts/template-manifest.txt`, balanced region markers, every file with markers listed |
 
 Every Cargo target says it skips while `cargo metadata` reports no packages, so

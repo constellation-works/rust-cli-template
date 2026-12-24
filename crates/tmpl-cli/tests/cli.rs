@@ -26,7 +26,7 @@ fn json(bytes: &[u8]) -> serde_json::Value {
 }
 
 #[test]
-fn piped_root_help_groups_commands_and_ignores_terminal_settings() {
+fn piped_root_help_lists_commands_and_ignores_terminal_settings() {
     let fx = Fixture::new();
     let wide = fx.ok(&["--help"]);
     let narrow = fx
@@ -40,8 +40,10 @@ fn piped_root_help_groups_commands_and_ignores_terminal_settings() {
     assert_eq!(wide.stdout, fx.ok(&["help"]).stdout);
     assert!(wide.stderr.is_empty() && narrow.stderr.is_empty());
     let rendered = support::text(&wide.stdout);
-    assert!(rendered.contains("Store:\n  status  Show the data directory and the store format\n"));
-    assert!(rendered.contains("Help:\n  help    Print this message"));
+    assert!(
+        rendered.contains("Commands:\n  status  Show the data directory and the store format\n")
+    );
+    assert!(rendered.contains("\n  help    Print this message"));
 }
 
 #[test]
@@ -359,6 +361,17 @@ fn every_command_and_flag_has_help_text_and_every_flag_its_default() {
                     "`{path}` flag `--{}` help states no default: {help:?}",
                     arg.get_long().unwrap_or(arg.get_id().as_str())
                 );
+                // A list of values the parser does not print is in the words.
+                if arg.is_hide_possible_values_set() {
+                    for value in arg.get_possible_values() {
+                        assert!(
+                            help.contains(value.get_name()),
+                            "`{path}` flag `--{}` hides the value `{}`",
+                            arg.get_long().unwrap_or(arg.get_id().as_str()),
+                            value.get_name()
+                        );
+                    }
+                }
             }
         }
     }
