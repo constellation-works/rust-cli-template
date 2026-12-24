@@ -2,7 +2,7 @@
 title: tmpl-cli — Overview
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-12-13
+updated_date: 2026-12-23
 last_validated: 2026-11-25
 status: Draft
 feature: tmpl-cli
@@ -60,7 +60,7 @@ there.
 
 | Concern | File |
 |---------|------|
-| Root command, global flags, parsing, root help groups | [crates/tmpl-cli/src/cli.rs](../../../crates/tmpl-cli/src/cli.rs) |
+| Root command, global flags, parsing, the order and groups of the root help | [crates/tmpl-cli/src/cli.rs](../../../crates/tmpl-cli/src/cli.rs) |
 | Environment capture (the one read of the process environment) | [crates/tmpl-cli-core/src/environment.rs](../../../crates/tmpl-cli-core/src/environment.rs) |
 | The one read of the arguments | [crates/tmpl-cli/src/main.rs](../../../crates/tmpl-cli/src/main.rs) |
 | The runtime: data directory, store, clock, audit log | [crates/tmpl-cli-core/src/composition.rs](../../../crates/tmpl-cli-core/src/composition.rs) |
@@ -81,3 +81,4 @@ there.
 | Private SQLite database: WAL, one write transaction, read-only reader, migrations | `cw-sqlite` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-sqlite) |
 | Append, lock, private state | `cw-fs` in [constellation-works/satellites](https://github.com/constellation-works/satellites/tree/3f664171bc2bdba03026f911af6225c78f6e05ba/crates/cw-fs) |
 | Goldens of help and output | [crates/tmpl-cli/tests/golden.rs](../../../crates/tmpl-cli/tests/golden.rs) |
+| The layout rules of help pages | [crates/tmpl-cli/tests/help.rs](../../../crates/tmpl-cli/tests/help.rs) |

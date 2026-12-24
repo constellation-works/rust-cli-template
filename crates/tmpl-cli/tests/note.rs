@@ -195,10 +195,10 @@ fn json(bytes: &[u8]) -> serde_json::Value {
 }
 
 #[test]
-fn root_help_lists_the_note_group() {
+fn root_help_lists_the_note_command() {
     let fx = Fixture::new();
     let rendered = support::text(&fx.ok(&["--help"]).stdout);
-    assert!(rendered.contains("Notes:\n  note    Add, list and show notes\n"));
+    assert!(rendered.contains("\n  note    Add, list and show notes\n"));
 }
 
 #[test]

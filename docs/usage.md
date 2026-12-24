@@ -2,12 +2,12 @@
 type: guide
 summary: "How to run tmpl-cli: its commands, output modes, data directory, environment variables and exit status."
 created_date: 2026-11-22
-updated_date: 2026-12-13
+updated_date: 2026-12-23
 ---
 
 # Using tmpl-cli
 
-Run `tmpl-cli --help` for command groups and global flags, or add `--help`
+Run `tmpl-cli --help` for the commands and the global flags, or add `--help`
 after a command for its arguments and examples.
 
 ```sh
@@ -22,8 +22,9 @@ exists but its `store.db-wal` or `store.db-shm` is missing, it fails with
 `store_wal_unavailable` (see [Configuration](#configuration)).
 
 The command line's behaviour is the cw-kit's (`cw-cli`), shared by every
-constellation CLI. A command displays a table on a terminal and
-tab-separated lines in a pipe, and writes only its result to stdout;
+constellation CLI. `--format` picks how a result is written: `table`, `json`
+(one JSON document, also `--json`), or `auto`, a table on a terminal and
+tab-separated lines in a pipe. A command writes only its result to stdout;
 notices, warnings and errors go to stderr. A failure is an `error:` line,
 followed by a `hint:` line when there is a known fix. With `--json`, a
 result is one JSON document on one line of stdout, and a failure is one
@@ -50,10 +51,16 @@ tmpl-cli note show <id>
 ```
 
 Use an ID from `note list` with `note show`. By default, `note list` returns
-at most 20 notes without bodies; pass `--limit <N>`, `--all`, or
-`--include-body` for more. With `--json`, a list is
-`{"notes": [...], "total": N, "truncated": false, "warnings": [...]}` and
-one note is an object. Each `note add` appends start and outcome events to `audit.jsonl`
+at most 20 notes without bodies; pass `--limit <N>` (1 or more), `--all`, or
+`--include-body` for more. The limit counts the notes that match `--tag` and
+`--priority`. With `--json`, a list is
+`{"notes": [...], "total": N, "truncated": false, "warnings": [...]}`:
+`total` counts every match and `truncated` says whether the limit cut the
+list. One note is an object.
+
+`note add` takes a longer text with `--body`, which `note show` and `--json`
+print, one or more labels with `--tag`, and how much the note matters with
+`--priority` (`low`, `normal` or `high`). Each `note add` appends start and outcome events to `audit.jsonl`
 with the note ID in the outcome.
 <!-- example:end -->
 

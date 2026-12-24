@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "properties": {
         "body": {
-          "description": "Longer text, shown by `note show` and in --json output; not blank [default: none]",
+          "description": "Longer text, not blank [default: none]",
           "type": [
             "string",
             "null"
@@ -47,11 +47,11 @@
             }
           ],
           "default": null,
-          "description": "How much it matters [default: normal]"
+          "description": "Importance [default: normal]"
         },
         "tags": {
           "default": [],
-          "description": "Label the note; repeat for several (lowercase letters, digits, '-') [default: none]",
+          "description": "A label: a-z, 0-9 and '-'; repeat for more [default: none]",
           "items": {
             "type": "string"
           },
@@ -100,7 +100,7 @@
         },
         "limit": {
           "default": null,
-          "description": "Show at most this many of the matching notes, 1 or more; --json reports the\ntotal and whether the list was cut [default: 20]",
+          "description": "Show at most this many, 1 or more [default: 20]",
           "format": "uint",
           "minimum": 1,
           "type": [
@@ -118,7 +118,7 @@
             }
           ],
           "default": null,
-          "description": "Only notes at this priority [default: any]"
+          "description": "Only this priority [default: any]"
         },
         "tag": {
           "default": null,
