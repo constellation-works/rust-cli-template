@@ -405,7 +405,7 @@ fn the_bare_kind_drops_the_example_leaves_the_repository_out_and_protected_trees
     );
     let help = copy.read("crates/demo-cli/tests/goldens/help/root.txt");
     assert!(
-        help.contains("Store:\n  status") && !help.contains("note"),
+        help.contains("Commands:\n  status") && !help.contains("note"),
         "{help}"
     );
     // Only the vendored standards may still say "note"; nothing names the
