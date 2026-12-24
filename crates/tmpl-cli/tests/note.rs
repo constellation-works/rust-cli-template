@@ -1221,18 +1221,19 @@ fn terminal_table_fits_and_reports_optional_columns() {
         (id, title, body, tags, priority, created_at) VALUES
         (1, 'A long descriptive note title for testing', 'A long body for testing', '[\"home\"]', 'normal', '2020-01-02T03:04:05Z');");
     // Python supplies a PTY for stdout while retaining a separate stderr pipe.
-    let runner = r#"import os, pty, subprocess, sys
+    // It keeps its own end of the terminal open until everything is read: macOS
+    // can drop what a finished child wrote once no one holds that end.
+    let runner = r#"import os, pty, select, subprocess, sys
 master, slave = pty.openpty()
 p = subprocess.Popen([sys.argv[1], 'note', 'list', '--include-body'], stdout=slave, stderr=subprocess.PIPE)
-os.close(slave)
 data = b''
 while True:
-    try:
-        chunk = os.read(master, 4096)
-        if not chunk: break
-        data += chunk
-    except OSError:
+    ended = p.poll() is not None
+    if select.select([master], [], [], 0 if ended else 0.05)[0]:
+        data += os.read(master, 4096)
+    elif ended:
         break
+os.close(slave)
 os.close(master)
 sys.stdout.buffer.write(data.replace(b'\r\n', b'\n'))
 sys.stderr.buffer.write(p.stderr.read())
