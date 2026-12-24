@@ -14,7 +14,7 @@ Options:
 
 Global options:
       --root <DIR>       Data directory [default: $TMPL_CLI_ROOT, else ~/.tmpl-cli]
-      --format <FORMAT>  auto, table or json [default: $TMPL_CLI_FORMAT, else auto]
+      --format <FORMAT>  Print as auto, table or json [default: $TMPL_CLI_FORMAT, else auto]
       --json             Shorthand for --format json [default: false]
 
 Examples:

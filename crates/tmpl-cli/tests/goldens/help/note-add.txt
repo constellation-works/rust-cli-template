@@ -6,15 +6,15 @@ Arguments:
   <TITLE>  The note's title: one line, at most 200 characters
 
 Options:
-      --body <TEXT>          Longer text, not blank [default: none]
-      --tag <TAG>            A label: a-z, 0-9 and '-'; repeat for more [default: none]
-      --priority <PRIORITY>  Importance [default: normal] [possible values: low, normal, high]
+      --body <TEXT>          Add text below the title, not blank [default: none]
+      --tag <TAG>            Label the note: a-z, 0-9 and '-'; repeat for more [default: none]
+      --priority <PRIORITY>  Set the priority [default: normal] [possible values: low, normal, high]
   -h, --help                 Print help
   -V, --version              Print version
 
 Global options:
       --root <DIR>       Data directory [default: $TMPL_CLI_ROOT, else ~/.tmpl-cli]
-      --format <FORMAT>  auto, table or json [default: $TMPL_CLI_FORMAT, else auto]
+      --format <FORMAT>  Print as auto, table or json [default: $TMPL_CLI_FORMAT, else auto]
       --json             Shorthand for --format json [default: false]
 
 Examples:

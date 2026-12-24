@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "properties": {
         "body": {
-          "description": "Longer text, not blank [default: none]",
+          "description": "Add text below the title, not blank [default: none]",
           "type": [
             "string",
             "null"
@@ -47,11 +47,11 @@
             }
           ],
           "default": null,
-          "description": "Importance [default: normal]"
+          "description": "Set the priority [default: normal]"
         },
         "tags": {
           "default": [],
-          "description": "A label: a-z, 0-9 and '-'; repeat for more [default: none]",
+          "description": "Label the note: a-z, 0-9 and '-'; repeat for more [default: none]",
           "items": {
             "type": "string"
           },

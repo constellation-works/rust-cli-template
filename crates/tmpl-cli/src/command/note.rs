@@ -77,19 +77,19 @@ pub(crate) struct AddArgs {
     #[schemars(with = "String")]
     pub(crate) title: Title,
 
-    /// Longer text, not blank [default: none]
+    /// Add text below the title, not blank [default: none]
     #[arg(long, value_name = "TEXT")]
     #[serde(default, deserialize_with = "input::parsed_option")]
     #[schemars(with = "Option<String>")]
     pub(crate) body: Option<Body>,
 
-    /// A label: a-z, 0-9 and '-'; repeat for more [default: none]
+    /// Label the note: a-z, 0-9 and '-'; repeat for more [default: none]
     #[arg(long = "tag", value_name = "TAG", action = ArgAction::Append)]
     #[serde(default, deserialize_with = "input::parsed_list")]
     #[schemars(with = "Vec<String>")]
     pub(crate) tags: Vec<Tag>,
 
-    /// Importance [default: normal]
+    /// Set the priority [default: normal]
     #[arg(long, value_name = "PRIORITY", value_parser = priority_parser())]
     #[serde(default)]
     #[schemars(with = "Option<PriorityName>")]
