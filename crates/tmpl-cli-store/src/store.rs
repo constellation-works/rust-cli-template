@@ -28,6 +28,9 @@ use std::time::Duration;
 use crate::driver::sqlite::{self, STORE_FILE};
 use crate::error::{Error, Result};
 use crate::repository::{Snapshot, Tx};
+// example:begin
+use crate::repository::note;
+// example:end
 
 /// How long a writer waits for another writer before refusing (STD-03 R7).
 const DEFAULT_LOCK_WAIT: Duration = Duration::from_secs(10);
@@ -148,7 +151,7 @@ impl Store {
         let path = db.path();
         db.write(|tx| {
             // example:begin
-            if let Some(bad) = crate::repository::note::first_bad(tx, path)? {
+            if let Some(bad) = note::first_bad(tx, path)? {
                 return Err(Failed::from(Error::BadRecord(bad)));
             }
             // example:end

@@ -5,7 +5,7 @@ status: Accepted
 type: design
 summary: How a feature's design docs under docs/design/ are laid out, what their frontmatter carries, and what earns a decision entry.
 created_date: 2026-09-26
-updated_date: 2026-11-28
+updated_date: 2026-12-25
 ---
 
 # Design Doc Conventions
@@ -52,6 +52,13 @@ matches the filename; `created_date` stays as first written and
 `updated_date` changes with every content edit, STD-06 R4). The entry document also carries the delivery `stage`
 and `next` step. Run `make feature-board` after changing either field. A
 document that cites public tasks ends with a **Task References** section.
+
+The entry document carries a permanent design id, `id: DS-nn` (STD-06 R18):
+the next unused number, given in the order designs begin in this repository,
+never reused or changed, and kept out of the folder's name. Feature designs
+count from `DS-01`. A design of the project as a whole is `DS-00`, lives in
+`docs/design/0-<repository>/` and keeps a `3_vision.md`; the board reads the
+repository's name from `[workspace] name` in `constellation.toml`.
 
 ## 3. What earns a decision entry
 

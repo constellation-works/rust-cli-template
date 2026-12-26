@@ -321,6 +321,21 @@ fn assert_initialized(copy: &Copy, kind: &str) {
         "{kind}: kit decisions: {}",
         stderr(&out)
     );
+    // A copy's design ids count from DS-01 with no gap (STD-06 R18), and its
+    // board is the one the generator renders.
+    let board = copy.read("docs/design/FEATURES.md");
+    let ids: Vec<_> = board
+        .lines()
+        .filter_map(|line| line.strip_prefix("| DS-")?.split(' ').next())
+        .collect();
+    let expected: &[&str] = if kind == "cli" {
+        &["01", "02"]
+    } else {
+        &["01"]
+    };
+    assert_eq!(ids, expected, "{kind}: design ids");
+    let out = copy.run("python3", &["scripts/generate-feature-board.py", "--check"]);
+    assert!(out.status.success(), "{kind}: board: {}", stderr(&out));
     // The CI scope selector ships with its fixtures and the workflow that
     // runs it (STD-04 R32); the fixtures pass in the copy.
     for shipped in [
