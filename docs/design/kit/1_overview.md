@@ -1,8 +1,9 @@
 ---
 title: Kit — Overview
+id: DS-02
 owner: claude
 created_date: 2026-11-27
-updated_date: 2026-11-28
+updated_date: 2026-12-25
 last_validated: 2026-11-28
 status: Accepted
 feature: kit

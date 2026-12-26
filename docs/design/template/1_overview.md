@@ -1,8 +1,9 @@
 ---
 title: Template — Overview
+id: DS-03
 owner: claude
 created_date: 2026-12-08
-updated_date: 2026-12-08
+updated_date: 2026-12-25
 last_validated: 2026-12-08
 status: Draft
 feature: template
