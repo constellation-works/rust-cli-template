@@ -169,6 +169,12 @@ for file in "${regions[@]}"; do
   ' "$ROOT/$file"
 done
 
+# Design ids count from DS-01 in a new repository (STD-06 R18): without the
+# example, the kit's design is its first.
+if [[ "$KIND" != cli ]]; then
+  perl -pi -e 's/^id: DS-02$/id: DS-01/' "$ROOT/docs/design/kit/1_overview.md"
+fi
+
 # --- 2. the repository URL ---------------------------------------------------
 if [[ -n "$URL" ]]; then
   export URL

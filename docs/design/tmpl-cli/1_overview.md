@@ -1,8 +1,9 @@
 ---
 title: tmpl-cli — Overview
+id: DS-01
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-12-23
+updated_date: 2026-12-25
 last_validated: 2026-11-25
 status: Draft
 feature: tmpl-cli
