@@ -1,4 +1,4 @@
-//! Integration coverage for the source-style script.
+//! Integration coverage for shared Rust layout and local singular names.
 #![cfg_attr(
     test,
     allow(
@@ -18,7 +18,7 @@ mod support;
 use std::fs;
 
 use support::CommandDeadline;
-use support::script::{copy_script, git};
+use support::script::{copy_script, git, repo_root};
 
 /// Source that breaches STD-12 R21, R22 and R26, one breach per marked line.
 const STYLE_BREACHES: &str = "\
@@ -264,42 +264,51 @@ pub fn run() {}
 ";
 
 /// Run the source-style gate over a scratch repository holding `source` as
-/// `src/lib.rs`: its exit code and standard error.
+/// `src/lib.rs`: its exit code and diagnostics.
 fn source_style(source: &str) -> (Option<i32>, String) {
     let temp = cw_testkit::TempRoot::new("TMPL_CLI").unwrap();
     let root = temp.path();
-    let script = copy_script("check-source-style.sh", root);
-    copy_script("check-source-style.py", root);
     git(&temp, root, &["init", "-q"]);
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/lib.rs"), source).unwrap();
-    let out = temp.command(&script).output_with_deadline().unwrap();
+    let out = temp
+        .command("python3")
+        .args(["-I", "-B"])
+        .arg(repo_root().join("docs/standards/STD-12-source-style/checks/source_style.py"))
+        .current_dir(root)
+        .output_with_deadline()
+        .unwrap();
+    assert!(
+        out.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     (
         out.status.code(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
     )
 }
 
 #[test]
 fn check_source_style_names_each_adjacency_member_order_and_super_breach() {
-    let (code, stderr) = source_style(STYLE_BREACHES);
-    assert_eq!(code, Some(1), "{stderr}");
+    let (code, stdout) = source_style(STYLE_BREACHES);
+    assert_eq!(code, Some(1), "{stdout}");
     for expected in [
         // An item between a type and its impl: the impl, not the type, is named.
-        "src/lib.rs:9: R21: this impl of `Gadget` does not directly follow the type",
+        "STD-12 §R21 src/lib.rs:9: this impl of `Gadget` does not directly follow the type",
         // Members out of order: a constructor after a `&self` method.
-        "src/lib.rs:14: R22: a constructor comes after a `&self` method",
-        "src/lib.rs:36: R22: a `with_*` method comes after a method taking `self` by value",
+        "STD-12 §R22 src/lib.rs:14: a constructor comes after a `&self` method",
+        "STD-12 §R22 src/lib.rs:36: a `with_*` method comes after a method taking `self` by value",
         // A project trait impl above a standard-library one.
-        "src/lib.rs:44: R21: impls of `Widget`: inherent, then standard-library traits",
-        "src/lib.rs:51: R26: `super::super`: name the item from `crate::`",
+        "STD-12 §R21 src/lib.rs:44: impls of `Widget`: inherent, then standard-library traits",
+        "STD-12 §R26 src/lib.rs:51: `super::super`: name the item from `crate::`",
     ] {
-        assert!(stderr.contains(expected), "{expected}: {stderr}");
+        assert!(stdout.contains(expected), "{expected}: {stdout}");
     }
     assert_eq!(
-        stderr.matches(": R26:").count(),
+        stdout.matches("STD-12 §R26 ").count(),
         1,
-        "a comment and a string naming the path are allowed: {stderr}"
+        "a comment and a string naming the path are allowed: {stdout}"
     );
 }
 
@@ -307,67 +316,67 @@ fn check_source_style_names_each_adjacency_member_order_and_super_breach() {
 fn check_source_style_keeps_the_100_column_limit_on_a_doc_line() {
     // A doc line of 101 columns: STD-12 R13 keeps the width at 100, so a long sentence wraps.
     let sentence = "a".repeat(97);
-    let (code, stderr) = source_style(&format!("//! {sentence}\n\nfn main() {{}}\n"));
-    assert_eq!(code, Some(1), "{stderr}");
+    let (code, stdout) = source_style(&format!("//! {sentence}\n\nfn main() {{}}\n"));
+    assert_eq!(code, Some(1), "{stdout}");
     assert!(
-        stderr.contains("src/lib.rs:1: R13: 101 characters, over 100"),
-        "{stderr}"
+        stdout.contains("STD-12 §R13 src/lib.rs:1: 101 characters, over 100"),
+        "{stdout}"
     );
 }
 
 #[test]
 fn check_source_style_accepts_adjacent_ordered_impls_and_one_level_of_super() {
-    let (code, stderr) = source_style(STYLE_ALLOWED);
-    assert_eq!(code, Some(0), "{stderr}");
+    let (code, stdout) = source_style(STYLE_ALLOWED);
+    assert_eq!(code, Some(0), "{stdout}");
 }
 
 #[test]
 fn check_source_style_reads_consecutive_mod_declarations_as_one_block() {
-    let (code, stderr) = source_style(MOD_BLOCK_ALLOWED);
-    assert_eq!(code, Some(0), "{stderr}");
+    let (code, stdout) = source_style(MOD_BLOCK_ALLOWED);
+    assert_eq!(code, Some(0), "{stdout}");
 }
 
 #[test]
 fn check_source_style_rejects_a_blank_line_inside_a_run_of_mod_declarations() {
-    let (code, stderr) = source_style(MOD_BLOCK_SPACED);
-    assert_eq!(code, Some(1), "{stderr}");
+    let (code, stdout) = source_style(MOD_BLOCK_SPACED);
+    assert_eq!(code, Some(1), "{stdout}");
     assert!(
-        stderr.contains("src/lib.rs:6: R12: blank line inside a run of mod declarations"),
-        "{stderr}"
+        stdout.contains("STD-12 §R12 src/lib.rs:6: blank line inside a run of mod declarations"),
+        "{stdout}"
     );
-    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+    assert_eq!(stdout.matches("STD-12 §R12 ").count(), 1, "{stdout}");
 }
 
 #[test]
 fn check_source_style_ends_a_mod_run_at_an_inline_module() {
-    let (code, stderr) = source_style(MOD_RUN_ENDED_BY_INLINE);
-    assert_eq!(code, Some(0), "{stderr}");
+    let (code, stdout) = source_style(MOD_RUN_ENDED_BY_INLINE);
+    assert_eq!(code, Some(0), "{stdout}");
 }
 
 #[test]
 fn check_source_style_rejects_a_mod_block_that_runs_into_a_use_or_an_item() {
-    let (code, stderr) = source_style(MOD_BLOCK_INTO_USE);
-    assert_eq!(code, Some(1), "{stderr}");
+    let (code, stdout) = source_style(MOD_BLOCK_INTO_USE);
+    assert_eq!(code, Some(1), "{stdout}");
     assert!(
-        stderr.contains("src/lib.rs:5: R12: no blank line before this use block"),
-        "{stderr}"
+        stdout.contains("STD-12 §R12 src/lib.rs:5: no blank line before this use block"),
+        "{stdout}"
     );
-    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+    assert_eq!(stdout.matches("STD-12 §R12 ").count(), 1, "{stdout}");
 
-    let (code, stderr) = source_style(MOD_BLOCK_INTO_ITEM);
-    assert_eq!(code, Some(1), "{stderr}");
+    let (code, stdout) = source_style(MOD_BLOCK_INTO_ITEM);
+    assert_eq!(code, Some(1), "{stdout}");
     assert!(
-        stderr.contains("src/lib.rs:5: R12: no blank line before this top-level item"),
-        "{stderr}"
+        stdout.contains("STD-12 §R12 src/lib.rs:5: no blank line before this top-level item"),
+        "{stdout}"
     );
-    assert_eq!(stderr.matches(": R12:").count(), 1, "{stderr}");
+    assert_eq!(stdout.matches("STD-12 §R12 ").count(), 1, "{stdout}");
 }
 
 #[test]
 fn check_source_style_accepts_ordered_use_groups_with_absent_groups() {
     for source in [USE_GROUPS_ALLOWED, USE_GROUPS_OMITTED] {
-        let (code, stderr) = source_style(source);
-        assert_eq!(code, Some(0), "{stderr}");
+        let (code, stdout) = source_style(source);
+        assert_eq!(code, Some(0), "{stdout}");
     }
 }
 
@@ -420,10 +429,50 @@ fn check_source_style_names_each_mixed_out_of_order_or_split_use_group() {
             "outside-crate imports are split by a blank line; one group is one run".to_owned(),
         ),
     ] {
-        let (code, stderr) = source_style(&format!("//! Breach.\n\n{block}"));
-        let expected = format!("src/lib.rs:{}: R27: {message}", line + 2);
-        assert_eq!(code, Some(1), "{block}: {stderr}");
-        assert!(stderr.contains(&expected), "{expected}: {stderr}");
-        assert_eq!(stderr.matches(": R27:").count(), 1, "{block}: {stderr}");
+        let (code, stdout) = source_style(&format!("//! Breach.\n\n{block}"));
+        let expected = format!("STD-12 §R27 src/lib.rs:{}: {message}", line + 2);
+        assert_eq!(code, Some(1), "{block}: {stdout}");
+        assert!(stdout.contains(&expected), "{expected}: {stdout}");
+        assert_eq!(
+            stdout.matches("STD-12 §R27 ").count(),
+            1,
+            "{block}: {stdout}"
+        );
     }
+}
+
+#[test]
+fn singular_names_checks_paths_and_modules_but_skips_generated_sources() {
+    let temp = cw_testkit::TempRoot::new("TMPL_CLI").unwrap();
+    let root = temp.path();
+    let script = copy_script("check-singular-names.sh", root);
+    copy_script("check-source-style.py", root);
+    git(&temp, root, &["init", "-q"]);
+    fs::write(root.join("Cargo.toml"), "").unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("src/items.rs"), "// @generated\nmod records;\n").unwrap();
+    fs::write(
+        root.join("src/lib.rs"),
+        "mod status;\n#[cfg(test)] mod tests;\n",
+    )
+    .unwrap();
+    let clean = temp.command(&script).output_with_deadline().unwrap();
+    assert!(
+        clean.status.success(),
+        "{}",
+        String::from_utf8_lossy(&clean.stderr)
+    );
+
+    fs::write(root.join("src/items.rs"), "#[cfg(test)] pub mod records;\n").unwrap();
+    let out = temp.command(&script).output_with_deadline().unwrap();
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{errors}");
+    assert!(
+        errors.contains("src/items.rs: R1: name it in the singular"),
+        "{errors}"
+    );
+    assert!(
+        errors.contains("src/items.rs:1: R1: module `records`"),
+        "{errors}"
+    );
 }
