@@ -68,8 +68,9 @@ breaking change and shows up as a golden diff.
 ## MCP tool results
 
 Each MCP tool returns the same JSON object as `--json`. Because an MCP
-client has no stderr channel on a tool call, warnings from a successful call
-are carried in an additive `warnings` array on the tool result:
+client has no stderr channel on a tool call, the kit carries warnings in
+an additive `warnings` array on the result. A failed command keeps its
+original error and code even when recording the audit outcome also fails.
 
 - `note_list` always carries `"warnings": [<skipped>, ...]` from the list
   envelope above.
@@ -77,9 +78,9 @@ are carried in an additive `warnings` array on the tool result:
   `{"record": "note <id>" | "row <id>", "reason": <string>}` entries when
   other rows in the store were skipped, and omits `warnings` when none was
   skipped.
-- A mutating tool whose audit line could not be written (`note_add`) adds
-  `"warnings": ["the audit line for `<command>` was not written: <reason>"]`
-  and omits `warnings` when the audit line was written.
+- If the final audit write fails, `note_add` includes the audit warning
+  as a string on either the success or error result. It omits `warnings`
+  when there is no warning. A failed audit start still stops the command.
 
 ## Readers and sizes
 
