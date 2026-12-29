@@ -96,7 +96,12 @@ Version 1 is one `STRICT` table:
   version is migrated by the next write; each step runs in its own
   transaction.
 - A file that is not a SQLite database, or one SQLite finds damaged, is
-  `store_corrupt`.
+  `store_corrupt`. The kit checks the main file during a strict read when
+  missing sidecars would otherwise hide damage and it is safe to do so.
+- With `cw-sqlite` 0.3, a rollback journal detected by schema preflight or
+  a snapshot read keeps the `store_not_wal` code. Its kind changes from
+  `io` to `refused`. Ordinary CLI observations use `read_strict`, which
+  does not perform that preflight.
 - Nothing is repaired automatically.
 - `add` runs every check before its first write, so a refused store gains no
   directory and no database.
@@ -132,7 +137,9 @@ type or connection borrow escapes. Repository calls return owned values.
 | `store_symlink`, `store_foreign_owner`, `store_permissions`, `store_not_regular` | refused | a file or the data directory failed the owner-only checks |
 | `store_too_large`, `store_lock_reentrant` | as the kit classifies them | the kit's other file refusals; the store keeps a code for each, though no current path meets them |
 | `store_missing` | not found | the database does not exist (a read treats it as empty, so no command reports it) |
-| `store_not_wal` | io | the database could not be put in WAL mode |
+| `store_not_wal` | io or refused | switching to WAL mode failed (io), or the kit reported a rollback journal (refused) |
+| `store_read_only` | refused | the process lacks write permission for the database |
+| `store_transaction_ended` | internal | a write or migration ended its own transaction and may already have committed |
 | `store_migration_failed` | io | a schema step failed; the schema and version are as they were |
 | `store_sqlite_error`, `io_error` | io | any other SQLite or file failure |
 | `encode_error` | internal | a note's tags or timestamp could not be encoded |

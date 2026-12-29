@@ -25,10 +25,10 @@
 
 use clap::CommandFactory;
 use cw_mcp::schemars::JsonSchema;
-use cw_mcp::{Access, Server, ServerInfo, Tool};
+use cw_mcp::{Access, Server, ServerInfo, Tool, ToolCall, ToolFailure, ToolReply};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use tmpl_cli_core::{APP, Error, Origin, Runtime, State};
+use tmpl_cli_core::{APP, Error, Runtime, State};
 
 use crate::cli::Cli;
 use crate::command::{self, Command, StatusArgs};
@@ -36,7 +36,7 @@ use crate::command::{self, Command, StatusArgs};
 use crate::command::{AddArgs, ListArgs, NoteCommand, ShowArgs};
 // example:end
 use crate::error::{self, TOOL_PANICKED};
-use crate::output::Payload;
+use crate::output::{Output, Payload};
 
 /// Serve every tool on standard input and output until the input closes.
 pub(crate) fn serve(runtime: Runtime) -> Result<(), Error> {
@@ -83,7 +83,7 @@ where
         path.join("_"),
         summary(path),
         access,
-        move |runtime, origin, input| call(runtime, origin, wrap(input)),
+        move |runtime, about, input| call(runtime, about, wrap(input)),
     )
 }
 
@@ -103,8 +103,9 @@ fn summary(path: &[&str]) -> String {
 /// audit record, and return what `--json` prints, carrying any skipped-record
 /// or audit-write warnings in `warnings` so the log level cannot hide them
 /// (STD-02 R31, R32).
-fn call(runtime: &Runtime, origin: &Origin, command: Command) -> Result<Value, Error> {
-    let (outcome, audit_warning) = command::run(command, runtime, origin, |outcome| outcome);
+fn call(runtime: &Runtime, about: &ToolCall, command: Command) -> Result<ToolReply, ToolFailure> {
+    let (outcome, audit_warning) =
+        command::run(command, runtime, about.origin(), |outcome| outcome);
 
     let audit_warning = audit_warning.map(|warning| {
         let text = warning.to_string();
@@ -112,41 +113,29 @@ fn call(runtime: &Runtime, origin: &Origin, command: Command) -> Result<Value, E
         text
     });
 
-    let output = outcome?;
+    match outcome.and_then(|output| reply(&output)) {
+        Ok(reply) => Ok(reply.warnings(audit_warning)),
+        Err(error) => Err(ToolFailure::from(error).warnings(audit_warning)),
+    }
+}
+
+/// What `--json` prints, with the records it had to leave out as warnings.
+fn reply(output: &Output) -> Result<ToolReply, Error> {
     for warning in &output.warnings {
         tracing::warn!(warning = ?warning, "store warning");
     }
 
-    let mut extra_warnings = Vec::new();
+    let reply = ToolReply::from(json(&output.payload)?);
     // example:begin
-    for skipped in &output.skipped {
-        extra_warnings.push(serde_json::to_value(skipped).map_err(error::encode_error)?);
-    }
+    let skipped = output
+        .skipped
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(error::encode_error)?;
+    let reply = reply.warnings(skipped);
     // example:end
-
-    if let Some(warning) = audit_warning {
-        extra_warnings.push(Value::String(warning));
-    }
-
-    let mut value = json(&output.payload)?;
-    attach_warnings(&mut value, extra_warnings);
-    Ok(value)
-}
-
-/// Append `extra` to `value["warnings"]` when non-empty, adding the field if
-/// the payload does not already carry one.
-fn attach_warnings(value: &mut Value, extra: Vec<Value>) {
-    if extra.is_empty() {
-        return;
-    }
-    if let Some(object) = value.as_object_mut() {
-        match object.get_mut("warnings").and_then(Value::as_array_mut) {
-            Some(existing) => existing.extend(extra),
-            None => {
-                object.insert(String::from("warnings"), Value::Array(extra));
-            }
-        }
-    }
+    Ok(reply)
 }
 
 /// The payload as the tool's JSON: the same value `--json` prints.
