@@ -157,8 +157,7 @@ endif
 # Source-only structure checks: the CI scope selector's fixtures (STD-04 R32),
 # the architecture map (STD-02 R43), dependency
 # direction and no import cycle (STD-02 R1-R6, R39), unit-test module reachability (STD-02 R19), terminal/stream ownership (STD-01 R17),
-# singular names (STD-12 R1) and the source style rustfmt cannot check
-# (STD-12 R12, R13, R16, R19, R21, R22, R26, R27).
+# singular names (STD-12 R1). standards-check covers Rust layout.
 structure:
 	python3 -I .github/test_ci_docs.py
 # crates:begin
@@ -169,7 +168,6 @@ structure:
 	./scripts/check-test-modules.sh
 	./scripts/check-terminal-guard.sh
 	./scripts/check-singular-names.sh
-	./scripts/check-source-style.sh
 	sh scripts/check-private-task-ids.sh
 # template:begin
 # The template's own gate: the example stays removable (scripts/template-manifest.txt).

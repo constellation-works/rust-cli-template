@@ -19,7 +19,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use support::CommandDeadline;
-use support::script::{copy_script, git, isolated_path};
+use support::script::{copy_script, git, isolated_path, repo_root};
 
 /// A crate root whose imports clause runs past 100 columns, written as one first sentence over two
 /// `//!` lines; each module the clause names is also in the map row.
@@ -342,11 +342,12 @@ fn check_architecture_map_accepts_a_first_sentence_wrapped_over_doc_lines() {
     let (code, stderr) = run_architecture_map(&temp, &script);
     assert_eq!(code, Some(0), "{stderr}");
     // The same tree passes the source-style gate: both gates accept the wrapped sentence.
-    let style = copy_script("check-source-style.sh", root);
-    copy_script("check-source-style.py", root);
     git(&temp, root, &["init", "-q"]);
     let out = temp
-        .command(&style)
+        .command("python3")
+        .args(["-I", "-B"])
+        .arg(repo_root().join("docs/standards/STD-12-source-style/checks/source_style.py"))
+        .current_dir(root)
         .env("PATH", isolated_path(&temp))
         .output_with_deadline()
         .unwrap();

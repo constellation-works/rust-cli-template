@@ -168,6 +168,6 @@ By grep:
   so only through `cw-cli`. The MCP server's stdio is `cw-mcp`'s, and
   nothing in `mcp/` writes to a stream.
 - Every crate: module, source directory and source file names are singular
-  (`scripts/check-singular-names.sh`, STD-12 R1), and the source style that
-  stable rustfmt cannot check holds (`scripts/check-source-style.sh`, STD-12
-  R12, R13, R16, R19, R21, R22, R26, R27).
+  (`scripts/check-singular-names.sh`, STD-12 R1). The shared Rust layout
+  checker runs through `sh docs/standards/check.sh` for STD-12 R12, R13,
+  R16, R19, R21, R22, R26 and R27.
