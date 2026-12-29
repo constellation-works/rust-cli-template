@@ -2,7 +2,7 @@
 type: architecture
 summary: How one tmpl-cli invocation flows end to end through the three crates, with a page per crate.
 created_date: 2026-11-25
-updated_date: 2026-11-25
+updated_date: 2026-12-29
 ---
 
 # Architecture overview
@@ -21,6 +21,8 @@ For the template's own example, start with its
 - [tmpl-cli](tmpl-cli.md): the binary, the command line and the MCP server.
 - [tmpl-cli-core](tmpl-cli-core.md): the apps and composition.
 - [tmpl-cli-store](tmpl-cli-store.md): the data directory and the database.
+
+See [How a project grows](how-a-project-grows.md) for when to split a crate.
 
 ## Data flow
 
