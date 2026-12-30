@@ -1,0 +1,43 @@
+# Manual portability inventory. This workflow is separate from required CI.
+name: Windows compile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the pinned toolchain
+        id: toolchain
+        shell: bash
+        run: |
+          channel=$(tr -d '\r' < rust-toolchain.toml | sed -n 's/^channel = "\(.*\)"$/\1/p')
+          [[ $channel =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected one pinned Rust version" >&2; exit 1; }
+          echo "channel=$channel" >>"$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: "${{ steps.toolchain.outputs.channel }}"
+          targets: x86_64-pc-windows-msvc
+      - name: Check all workspace targets
+        id: compile
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo check --locked --workspace --all-targets --keep-going \
+            --target x86_64-pc-windows-msvc --color never 2>&1 | tee windows-compile.log
+      - name: Keep compiler output even when Cargo fails
+        if: ${{ !cancelled() && steps.compile.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-compile
+          path: windows-compile.log
+          if-no-files-found: error
+          retention-days: 14

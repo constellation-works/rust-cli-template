@@ -65,6 +65,7 @@ template scripts/check-template.py
 template scripts/check-template-version.sh
 template scripts/template
 template .github/workflows/template.yml
+template .github/workflows/windows-compile.yml
 template crates/tmpl-cli/tests/template.rs
 template docs/design/template
 template constellation.toml
