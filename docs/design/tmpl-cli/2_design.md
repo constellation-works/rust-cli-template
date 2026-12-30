@@ -2,7 +2,7 @@
 title: tmpl-cli — Design
 owner: claude
 created_date: 2026-09-26
-updated_date: 2026-12-23
+updated_date: 2026-12-30
 last_validated: 2026-11-27
 status: Draft
 feature: tmpl-cli
@@ -252,7 +252,9 @@ Cargo builds and tests pass `--locked`. When Cargo's advisory cache is
 read-only, the supply-chain check uses `target/cargo-deny/advisory-dbs`.
 Missing gate tools warn locally and fail under `CI=true`; locally,
 `make ci` ends with a line naming each gate it skipped for a missing tool.
-CI runs `make ci` on Linux and macOS with a 30-minute job timeout and pins
+Linux CI runs `make ci` unless the design prose shortcut applies. Native
+macOS runs `make ci` on manual dispatch and on PRs with the `mac-ci` label.
+Both jobs have a 30-minute timeout. The workflow pins
 actions, the toolchain (`rust-toolchain.toml`, which the workflows read) and
 tools. Its `msrv` job checks every target with the oldest supported Rust,
 `rust-version` in `Cargo.toml` (`make msrv`). A newer push to a pull request

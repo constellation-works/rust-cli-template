@@ -22,8 +22,8 @@ Never share a signing key across projects. Distribute the trusted checkout and k
 1. Submit a preparation PR to `agent-main` matching the Cargo version and lockfile to the
    planned tag. Apply `mac-ci` before the final push or reopen the PR after labeling.
    A label change alone starts no job. Add a changelog section headed `## vX.Y.Z` for that tag.
-   Require successful checks on the merged commit before tagging. Manually dispatch `ci.yml` on the release
-   branch and verify its head SHA equals the exact commit to tag. Require a successful
+   Require successful checks on the merged commit before tagging. Manually dispatch `ci.yml` on
+   `agent-main` or the release branch and verify its head SHA equals the exact commit to tag. Require a successful
    native `ci (macos-latest)` job on that run. A skipped job or a green branch push
    cannot supply that evidence. Repeat for a changed commit. Run `make ci` and review the exact
    candidate, including installers, workflows and all changes since the last verified security

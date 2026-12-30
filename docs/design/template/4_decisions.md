@@ -2,7 +2,7 @@
 title: Template — Decisions
 owner: claude
 created_date: 2026-12-08
-updated_date: 2026-12-15
+updated_date: 2026-12-30
 last_validated: 2026-12-15
 status: Draft
 feature: template
@@ -164,9 +164,9 @@ fixed.
 ### Context
 
 STD-04 R32 asks CI to run documentation checks and skip unrelated builds, tests
-and native jobs for a pull request or an integration push proven to change
-prose alone, and to keep every check when scope is uncertain, for a manual run
-and for a release. Formation's selector was the model. The template differs in
+and native jobs for a pull request or integration push proven to change
+prose alone. Uncertain scope keeps the full Linux suite. Manual release checks
+must exercise the exact commit on both Linux and macOS. Formation's selector was the model. The template differs in
 two ways: its crate kinds read `README.md` and `docs/usage.md` in tests (the
 documented examples run and the variables table is compared), and a Markdown
 file it ships changes every copy, which the init jobs must then rebuild.
@@ -180,18 +180,21 @@ push to `agent-main` whose previous push has a successful run of the same
 workflow. The architecture pages, the agent guides, `README.md` and
 `docs/usage.md` stay functional in every kind, the `workspace` kind included,
 so one list serves all three. A prose-only change runs `make ci-fast` on Linux
-(the required result stays) and skips the build, the tests, the macOS job and
-the MSRV job. `template.yml` runs the same script with the manifest, so a path
+and skips Linux builds, tests and MSRV. Native macOS runs independently
+on manual dispatch and on PRs carrying `mac-ci` at open, reopen or push.
+A label change alone starts no job. Label version PRs and require a successful
+manual native check on the exact commit before tagging.
+`template.yml` runs the same script with the manifest, so a path
 counts only when it is a `template` entry that is not an overlay source; a
 prose-only change to the template's own documents leaves every copy as it was,
 and the version check runs either way. A manual run, a tag, an empty or
-unreadable diff and a missing manifest keep every check.
+unreadable diff and a missing manifest do not qualify for prose narrowing.
 
 ### Consequences
 
-- A design-document pull request no longer takes a macOS runner, a build or an
-  init job; the documentation checks and the version check still report.
+- A change to the template's own design documents keeps the documentation
+  and version checks. It takes a macOS runner only on explicit request.
 - Classifier fixtures run in `make structure`, in the template and in each copy.
 - Cost: a shipped design document, for example the kit's decisions, still runs
-  every job in the template, and a pending `agent-main` run replaced by a newer
+  the init jobs, and a pending `agent-main` run replaced by a newer
   one makes the next push uncovered, so it runs in full.

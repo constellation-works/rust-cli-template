@@ -2,7 +2,7 @@
 type: guide
 summary: Detailed agent rules for changes, tests, architecture and CLI boundaries.
 created_date: 2026-12-08
-updated_date: 2026-12-08
+updated_date: 2026-12-30
 ---
 
 # Detailed agent rules
