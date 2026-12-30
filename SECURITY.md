@@ -2,7 +2,7 @@
 type: policy
 summary: How to report a security problem in tmpl-cli privately, what the report may cover, and the limits the tool knowingly has.
 created_date: 2026-11-25
-updated_date: 2026-11-25
+updated_date: 2026-12-30
 ---
 
 # Security
@@ -53,7 +53,8 @@ A change that knowingly leaves a limit lists it here in the same change.
   it over stdio, with no authentication of its own, and every tool can do
   what the matching command can do, including the mutating ones. Give it
   only to a client you would let run the command line.
-- **The audit log fails open.** A mutating command whose audit line cannot
-  be written still completes and prints a warning; the log records
-  identifiers and error codes, never argument values.
+- **Audit outcomes fail open.** A mutating command requires an audit start
+  before it runs. If the outcome cannot be appended afterward, the command
+  keeps its result and reports a warning. The log records identifiers and
+  error codes, never argument values.
 <!-- crates:end -->
