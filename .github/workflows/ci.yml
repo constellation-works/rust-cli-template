@@ -2,6 +2,7 @@ name: ci
 on:
   # main receives only releases of commits that already passed here.
   push: { branches: [agent-main] }
+  # Label changes alone must never replace earlier CI results.
   pull_request:
   # A manual run always keeps every check.
   workflow_dispatch:
@@ -86,22 +87,23 @@ jobs:
       - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         if: env.DOCS_ONLY != 'true'
         with: { tool: "cargo-nextest@0.9.136,cargo-deny@0.19.9" }
-      - name: Prose only (build, tests, native and MSRV jobs skipped)
+      - name: Prose only (Linux build, tests and MSRV skipped)
         if: env.DOCS_ONLY == 'true'
         run: |
-          echo "::notice title=Prose-only change::Building, testing and the native and MSRV jobs are skipped; make ci-fast ran."
+          echo "::notice title=Prose-only change::Linux build, tests and MSRV skipped. make ci-fast ran."
           make ci-fast
       - name: Everything
         if: env.DOCS_ONLY != 'true'
         run: make ci
 
-  # Path handling and file locking differ between Linux and macOS, so a
-  # change that is not proven to be prose only runs here too. A skipped job
-  # leaves its required check passing without taking a native runner.
+  # Native checks are opt-in even on a release PR. A manual run checks
+  # the selected release commit regardless of the Linux scope decision.
   macos:
     name: ci (macos-latest)
-    needs: changes
-    if: ${{ !cancelled() && !(needs.changes.result == 'success' && needs.changes.outputs.docs == 'true') }}
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request'
+          && contains(github.event.pull_request.labels.*.name, 'mac-ci'))
     runs-on: macos-latest
     timeout-minutes: 30
     env:

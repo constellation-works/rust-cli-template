@@ -31,8 +31,9 @@ Before review, run `make ci-fast`, `make ci-lint` and `make goldens`.
 After an intended help or output change, run `make goldens UPDATE=1` and
 review the contract diff.
 <!-- crates:end -->
-`make ci` runs all checks in Linux and macOS CI, except for a change proven to be design prose only
-(`docs/design/**/*.md`, `docs/INDEX.md`), which runs `make ci-fast` alone ([agent rules](docs/agent-rules.md)).
+Linux runs `make ci` or just `make ci-fast` for proven design prose (see
+[agent rules](docs/agent-rules.md)). Native macOS CI runs on `mac-ci` PRs and
+manual dispatches. Verify the exact commit before tagging.
 
 <!-- canon:begin -->
 <!-- Managed by canon sync; edits inside this block are overwritten. -->

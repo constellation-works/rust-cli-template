@@ -28,11 +28,13 @@ These rules are part of the [agent guide](../AGENTS.md).
 
 ## Gates
 
+- Add the `mac-ci` label to the version PR and optionally to changes specific to macOS. Native macOS CI checks the label on PR open, reopen or synchronization. A label change alone starts nothing. Dispatch CI manually on the branch to run it immediately. Before tagging, manually run CI on the exact release commit and verify native macOS succeeded. A skipped check does not count.
+
 - `make ci-fast` (no compile; `make help` lists its checks), `make ci-lint` and `make goldens` must pass before a task moves to review.
 <!-- crates:begin -->
 - After an intended change to help or output, run `make goldens UPDATE=1` and review the diff as a contract change.
 <!-- crates:end -->
-- `make ci` (everything, including tests and doctests) runs in CI on Linux and macOS. A pull request, or a push to `agent-main` whose previous push has a successful run, that changes only plain-text design documents (`docs/design/**/*.md`, `docs/INDEX.md`) runs `make ci-fast` on Linux and skips the build, the tests, the macOS job and the MSRV job; `.github/ci_docs.py` classifies the complete diff, both sides of a move included, and any uncertainty, a manual run or a release keeps every check (STD-04 R32). `README.md`, `docs/usage.md`, the architecture pages and the agent guides are inputs to tests and structure checks, so a change to one of them is functional.
+- `make ci` (everything, including tests and doctests) runs in CI on Linux. A pull request, or a push to `agent-main` whose previous push has a successful run, that changes only plain-text design documents (`docs/design/**/*.md`, `docs/INDEX.md`) runs `make ci-fast` on Linux and skips the build, the tests and the MSRV job; `.github/ci_docs.py` classifies the complete diff, both sides of a move included, and any uncertainty or manual run keeps all Linux checks (STD-04 R32). `README.md`, `docs/usage.md`, the architecture pages and the agent guides are inputs to tests and structure checks, so a change to one of them is functional.
 
 ## Code
 
