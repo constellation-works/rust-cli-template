@@ -1,4 +1,4 @@
-"""Decide whether a change is prose only, so CI may skip builds and native jobs.
+"""Decide whether a change is prose only, so CI may skip Linux builds and MSRV.
 
 Run by the `changes` job of a workflow with GITHUB_EVENT_NAME, BASE (the
 commit the change is measured from), COVERED (`true` when the previous push
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         print(f"docs={str(skip).lower()}", file=output)
     print(
-        f"Prose only ({why}): skip builds, tests and native jobs; run the documentation checks."
+        f"Prose only ({why}): skip Linux builds, tests and MSRV; run the documentation checks."
         if skip
         else f"Full checks: {why}."
     )

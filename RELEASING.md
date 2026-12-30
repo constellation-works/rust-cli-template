@@ -2,13 +2,14 @@
 type: guide
 summary: Sign, verify and install a selected native CLI release.
 created_date: 2026-12-15
-updated_date: 2026-12-15
+updated_date: 2026-12-30
 ---
 
 # Release tmpl-cli
 
 ## Set up once
 
+Create the `mac-ci` pull request label in the new repository.
 Protect release tags and restrict changes to the workflow. Generate a dedicated RSA signing key
 in secure storage outside the checkout. Export its public half with
 `openssl pkey -in /secure/private.pem -pubout -out release-signing.pub`.
@@ -19,8 +20,12 @@ Never share a signing key across projects. Distribute the trusted checkout and k
 ## Cut a release
 
 1. Submit a preparation PR to `agent-main` matching the Cargo version and lockfile to the
-   planned tag. Add a changelog section headed `## vX.Y.Z` for that tag. Require successful
-   checks on the merged commit before tagging. Run `make ci` and review the exact
+   planned tag. Apply `mac-ci` before the final push or reopen the PR after labeling.
+   A label change alone starts no job. Add a changelog section headed `## vX.Y.Z` for that tag.
+   Require successful checks on the merged commit before tagging. Manually dispatch `ci.yml` on
+   `agent-main` or the release branch and verify its head SHA equals the exact commit to tag. Require a successful
+   native `ci (macos-latest)` job on that run. A skipped job or a green branch push
+   cannot supply that evidence. Repeat for a changed commit. Run `make ci` and review the exact
    candidate, including installers, workflows and all changes since the last verified security
    review. Record outstanding risks privately. Review the entire candidate if the baseline
    is missing. Stop on gaps, missing evidence or open blockers. Repeat review for subsequent changes.

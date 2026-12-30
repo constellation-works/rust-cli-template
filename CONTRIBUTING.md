@@ -2,7 +2,7 @@
 type: guide
 summary: How to set up a checkout of tmpl-cli, the checks a change must pass, and how agents may work on it.
 created_date: 2026-11-22
-updated_date: 2026-11-25
+updated_date: 2026-12-30
 ---
 
 # Contributing
@@ -17,11 +17,14 @@ pin and pins the cargo-deny and cargo-nextest versions.
 
 ## Required checks
 
-A pull request targets `agent-main` and must pass `make ci` on Linux and
-macOS in CI. A change proven to be design prose only (`docs/design/**/*.md` and
-`docs/INDEX.md`; `.github/ci_docs.py` decides) runs `make ci-fast` on Linux and
-skips the build, the tests and the native and MSRV jobs; a manual run keeps
-every check. Before handing a change over, run at least:
+Target `agent-main`. Linux CI runs `make ci` or, for proven design prose
+(`docs/design/**/*.md` and `docs/INDEX.md`), `make ci-fast` without builds,
+tests or MSRV. Native macOS CI runs on manual dispatch and on PRs carrying
+`mac-ci` when opened, reopened or updated with a push. Apply the label to
+version PRs and optionally to changes specific to macOS. Before tagging,
+verify a successful native job on the exact release commit.
+
+Before handing a change over, run at least:
 
 ```sh
 make ci-fast          # formatting, structure and source style, docs and standards
