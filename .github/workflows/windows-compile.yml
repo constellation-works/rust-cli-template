@@ -18,7 +18,10 @@ jobs:
       - name: Read the pinned toolchain
         id: toolchain
         shell: bash
-        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >>"$GITHUB_OUTPUT"
+        run: |
+          channel=$(tr -d '\r' < rust-toolchain.toml | sed -n 's/^channel = "\(.*\)"$/\1/p')
+          [[ $channel =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected one pinned Rust version" >&2; exit 1; }
+          echo "channel=$channel" >>"$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: "${{ steps.toolchain.outputs.channel }}"
