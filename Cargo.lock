@@ -881,7 +881,6 @@ dependencies = [
  "cw-testkit",
  "serde",
  "serde_json",
- "tempfile",
  "thiserror",
  "time",
  "tmpl-cli-core",
@@ -916,7 +915,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "time",
- "tracing",
 ]
 
 [[package]]
