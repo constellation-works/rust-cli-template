@@ -104,7 +104,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: env.DOCS_ONLY != 'true'
         with: { key: "${{ matrix.kind }}" }
-      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         if: env.DOCS_ONLY != 'true'
         with: { tool: "cargo-nextest@0.9.136,cargo-deny@0.19.9" }
       - name: Initialize a scratch copy
