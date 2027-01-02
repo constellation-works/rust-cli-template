@@ -36,6 +36,8 @@ These rules are part of the [agent guide](../AGENTS.md).
 <!-- crates:end -->
 - `make ci` (everything, including tests and doctests) runs in CI on Linux. A pull request, or a push to `agent-main` whose previous push has a successful run, that changes only plain-text design documents (`docs/design/**/*.md`, `docs/INDEX.md`) runs `make ci-fast` on Linux and skips the build, the tests and the MSRV job; `.github/ci_docs.py` classifies the complete diff, both sides of a move included, and any uncertainty or manual run keeps all Linux checks (STD-04 R32). `README.md`, `docs/usage.md`, the architecture pages and the agent guides are inputs to tests and structure checks, so a change to one of them is functional.
 
+- Clean output does not prove that each generated project runs the shared checker. Put a known violation into a disposable copy of each kind that `scripts/init.sh` generates (`cli`, `cli-bare`, `workspace`) and confirm that the gate fails with the expected message.
+
 ## Code
 
 - Layers: [`ARCHITECTURE.md`](../ARCHITECTURE.md). New features follow the [design conventions](design/CONVENTIONS.md).
